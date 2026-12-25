@@ -6,12 +6,13 @@ export function bindInput(el, act) {
     e.preventDefault(); if (!e.repeat) act(a);
   });
   // Swipes fire as soon as the finger has travelled far enough, so they feel instant.
+  // The newest finger always wins, so quick two-thumb play never drops a move.
   let id = null, x = 0, y = 0;
-  el.addEventListener('pointerdown', e => { if (id === null) { id = e.pointerId; x = e.clientX; y = e.clientY; } });
+  el.addEventListener('pointerdown', e => { id = e.pointerId; x = e.clientX; y = e.clientY; });
   addEventListener('pointermove', e => {
     if (e.pointerId !== id) return;
     const dx = e.clientX - x, dy = e.clientY - y; if (Math.max(Math.abs(dx), Math.abs(dy)) < 26) return;
-    act(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down')); id = -1;
+    act(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down')); id = null;
   });
-  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { id = null; });
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (e.pointerId === id) id = null; });
 }
