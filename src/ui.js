@@ -1,4 +1,4 @@
-import { ITEMS, NAMES, TUNING, CHEERS } from './config.js';
+import { ITEMS, NAMES, TUNING, CHEERS, OPENS_AT } from './config.js';
 import { save, persist, list, has, nextFor, worn, FROM } from './save.js';
 
 const $ = (s) => document.querySelector(s);
@@ -16,6 +16,7 @@ export const ui = {
     document.querySelectorAll('.openStash').forEach(b => { b.onclick = () => { this.stash(h.wear); $('#stash').hidden = false; $('#stash .close').focus(); }; });
     $('#stash .close').onclick = () => { $('#stash').hidden = true; };
     document.querySelectorAll('.mute').forEach(b => { b.onclick = () => { h.mute(); this.mute(); }; }); this.mute();
+    this.countdown();
     $('#noteView').onclick = () => { $('#noteView').hidden = true; };
   },
   mute() { document.querySelectorAll('.mute').forEach(b => { b.textContent = save.muted ? 'Sound off' : 'Sound on'; b.setAttribute('aria-pressed', !save.muted); }); },
@@ -35,6 +36,19 @@ export const ui = {
     void c.offsetWidth; c.classList.add('show'); clearTimeout(cheerT); cheerT = setTimeout(() => c.classList.remove('show'), 3000);
   },
   flash() { const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); },
+  // Hold the start button back until the big moment. Safe to leave open: it unlocks by itself.
+  countdown() {
+    const opens = OPENS_AT ? Date.parse(OPENS_AT) : 0; if (new URLSearchParams(location.search).has('early')) return;
+    const parts = [...document.querySelectorAll('#wait b')], wrap = $('#wrap'); let timer, was = false;
+    $('#wait .until').textContent = `Don't open until ${new Date(opens).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}!`;
+    const tick = () => {
+      const s = Math.ceil((opens - Date.now()) / 1000), locked = s > 0;
+      document.body.classList.toggle('locked', locked); $('#wait').hidden = !locked;
+      if (locked) { was = true; wrap.hidden = false; [s / 3600, s / 60 % 60, s % 60].forEach((n, i) => { parts[i].textContent = String(Math.floor(n)).padStart(2, '0'); }); return; }
+      clearInterval(timer); if (was) { wrap.classList.add('open'); setTimeout(() => { wrap.hidden = true; }, 1800); } // the paper comes off
+    };
+    timer = setInterval(tick, 250); tick();
+  },
   teach() { $('#tutor').hidden = false; $('#go').focus({ preventScroll: true }); }, // shown once, before the very first run
   over({ m, s, got, best, unlocked }) {
     $('#overTitle').textContent = best ? 'New best walk!' : 'Busted!'; $('#rDist').textContent = m.toLocaleString() + ' m'; $('#rCount').textContent = s;

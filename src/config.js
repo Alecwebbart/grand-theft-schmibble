@@ -3,6 +3,10 @@
 
 export const NAMES = { girl: 'Bug', dog: 'Ms. Bella Squirrel' };
 
+// The game stays locked, with a countdown on wrapping paper, until this moment. The ending is the time zone (-06:00 is US Central).
+// Adding ?early to the link skips the wait. Set to null for no countdown.
+export const OPENS_AT = '2026-12-25T08:20:00-06:00';
+
 // Sticky notes. Each one turns up after collecting `at` of its `item`, counted across all runs.
 export const LOVE_NOTES = [
   { item: 'coffee', at: 1, text: "Merry Christmas, Bug!" },

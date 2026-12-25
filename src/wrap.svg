@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="180" height="180" viewBox="0 0 180 180">
+<defs>
+<g id="bone"><rect x="-17" y="-5" width="34" height="10"/><circle cx="-18" cy="-6" r="7.5"/><circle cx="-18" cy="6" r="7.5"/><circle cx="18" cy="-6" r="7.5"/><circle cx="18" cy="6" r="7.5"/></g>
+<g id="paw"><ellipse cy="7" rx="11" ry="9"/><ellipse cx="-13" cy="-4" rx="4.5" ry="6"/><ellipse cx="-5" cy="-11" rx="4.5" ry="6.5"/><ellipse cx="5" cy="-11" rx="4.5" ry="6.5"/><ellipse cx="13" cy="-4" rx="4.5" ry="6"/></g>
+<g id="tree"><rect x="-3.500" y="17" width="7" height="9" fill="#7b4a22"/><path d="M0-25 13-5H7L18 10H9l10 10h-38l10-10h-9L-7-5h-6z" fill="#1f8a4c"/><path d="m0-34 2.700 5.600 6.100.8-4.500 4.200 1.200 6L0-20.400l-5.500 3 1.200-6-4.500-4.200 6.100-.8z" fill="#ffd257"/><circle cx="-4" cy="-3" r="2.300" fill="#ffd257"/><circle cx="6" cy="6" r="2.300" fill="#fff6e4"/><circle cx="-7" cy="14" r="2.300" fill="#ff8fb8"/></g>
+<path id="star" d="m0-10 3 6.200 6.800 1-5 4.700 1.200 6.700L0 5.400l-6 3.200 1.200-6.700-5-4.700 6.800-1z"/>
+</defs>
+<rect width="180" height="180" fill="#c81e2e"/><path d="M0 0h22L0 22zM90 0h22L0 112V90zM180 0v22L22 180H0zM180 90v22l-68 68H90z" fill="#d42c3a"/>
+<use xlink:href="#bone" href="#bone" transform="translate(45 42) rotate(-28)" fill="#fff6e4"/><use xlink:href="#tree" href="#tree" transform="translate(135 48)"/>
+<use xlink:href="#tree" href="#tree" transform="translate(45 138)"/><use xlink:href="#paw" href="#paw" transform="translate(135 135) rotate(18)" fill="#fff6e4"/>
+<g fill="#ffd257"><use xlink:href="#star" href="#star" transform="translate(90 92) scale(.8)"/><use xlink:href="#star" href="#star" transform="translate(90 14) scale(.55)"/><use xlink:href="#star" href="#star" transform="translate(12 90) scale(.55)"/></g>
+</svg>
