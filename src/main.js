@@ -121,7 +121,7 @@ async function boot() {
 
     // Camera
     shake = damp(shake, 0, 6, dt); const L = live || state === 'over' || state === 'pause';
-    if (L) { va.set(x * 0.62, 4.25, 7.2); vb.set(x * 0.72, 0.95, -4.2); } else { va.set(Math.sin(clock * 0.25) * 0.7 - 1.5, 1.5, -5.4); vb.set(0.32, 0.98, 0); }
+    if (L) { va.set(x * 0.62, 4.25, 7.2); vb.set(x * 0.72, 0.95, -4.2); } else { va.set(Math.sin(clock * 0.25) * 0.7 - 1.5, 1.5, -5.4); vb.set(0.32, camera.aspect > 0.52 ? 1.24 : 0.98, 0); } // squarer screens: leave room for the title above Bella
     const kc = L ? 5 : 3; camP.lerp(va, 1 - Math.exp(-kc * dt)); camL.lerp(vb, 1 - Math.exp(-kc * dt));
     if (L) { camP.x = damp(camP.x, va.x, 9, dt); camL.x = damp(camL.x, vb.x, 9, dt); }
     camera.position.copy(camP).add(tmp.set(Math.sin(clock * 71), Math.cos(clock * 83), 0).multiplyScalar(shake * 0.16)); camera.lookAt(camL);
