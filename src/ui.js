@@ -3,7 +3,7 @@ import { save, persist, list, has, nextFor, worn, FROM } from './save.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
-const TITLES = { time: 'Time of day', dog: NAMES.dog, girl: NAMES.girl, notes: 'Love notes', toy: 'Toy box' };
+const TITLES = { time: 'Time of day', dog: NAMES.dog, girl: NAMES.girl, notes: 'Sticky notes', toy: 'Toy box' };
 let icons = {}, cheerT = 0, lastCheer = -1, lastSpot = '';
 const rand = (a, b) => a + Math.random() * (b - a);
 const icon = (k) => { const i = el('img', 'icon'); i.src = icons[k]; i.alt = ITEMS[k]?.name ?? 'Schmibbs'; return i; };
@@ -39,15 +39,15 @@ export const ui = {
   over({ m, s, got, best, unlocked }) {
     $('#overTitle').textContent = best ? 'New best walk!' : 'Busted!'; $('#rDist').textContent = m.toLocaleString() + ' m'; $('#rCount').textContent = s;
     $('#rItems').replaceChildren(...Object.keys(ITEMS).map(k => { const d = el('div', 'got' + (got[k] ? '' : ' none')); d.append(icon(k), el('span', '', '×' + (got[k] || 0))); return d; }));
-    $('#rUnlock').replaceChildren(...unlocked.map(u => el('p', '', `Unlocked: ${u.name}`)));
+    $('#rUnlock').replaceChildren(...unlocked.map(u => el('p', '', u.msg ?? `Unlocked: ${u.name}`)));
   },
   stash(wear) {
     const body = $('#stashBody'); body.replaceChildren();
     for (const cat of ['time', 'dog', 'toy', 'girl', 'notes']) {
-      const k = FROM[cat], sec = el('section'), h = el('h3', '', TITLES[cat]), n = nextFor(cat), toys = cat === 'toy', row = el('div', 'opts');
-      const p = el('p', 'prog'); if (toys) for (const t of ['ball', 'bone', 'lamb']) p.append(icon(t), el('span', '', '×' + save.items[t])); else p.append(icon(k), el('span', '', `${save.items[k]} collected` + (n ? `. Next unlock at ${n.at}.` : '. All unlocked!')));
+      const k = FROM[cat], sec = el('section'), h = el('h3', '', TITLES[cat]), n = nextFor(cat), toys = cat === 'toy', notes = cat === 'notes', row = el('div', 'opts');
+      const p = el('p', 'prog'); if (toys) for (const t of ['ball', 'bone', 'lamb']) p.append(icon(t), el('span', '', '×' + save.items[t])); else if (notes) p.append(el('span', '', `${list(cat).filter(u => has(cat, u)).length} of ${list(cat).length} found`)); else p.append(icon(k), el('span', '', `${save.items[k]} collected` + (n ? `. Next unlock at ${n.at}.` : '. All unlocked!')));
       for (const u of list(cat)) {
-        const ok = has(cat, u), b = el('button', 'opt', ok ? u.name : toys ? `${u.name}: get ${u.at}` : `${u.at} to unlock`); b.disabled = !ok;
+        const ok = has(cat, u), b = el('button', 'opt', ok ? u.name : toys || notes ? `${ITEMS[u.item].name}: get ${u.at}` : `${u.at} to unlock`); b.disabled = !ok;
         if (cat !== 'notes' && worn(cat).id === u.id) { b.classList.add('sel'); b.setAttribute('aria-pressed', 'true'); }
         b.onclick = () => { if (cat === 'notes') { $('#noteText').textContent = u.text; $('#noteView').hidden = false; } else { save.on[cat] = u.id; persist(); wear(); this.stash(wear); } };
         row.append(b);

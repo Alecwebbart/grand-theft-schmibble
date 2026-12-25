@@ -3,14 +3,13 @@
 
 export const NAMES = { girl: 'Bug', dog: 'Ms. Bella Squirrel' };
 
-// Love notes, unlocked by collecting vape cartridges.
-// `at` is how many cartridges (across all runs) it takes to open each note.
+// Sticky notes. Each one turns up after collecting `at` of its `item`, counted across all runs.
 export const LOVE_NOTES = [
-  { at: 1, text: "Merry Christmas, Bug!" },
-  { at: 4, text: "It's the bug show, its the one and only one!" },
-  { at: 8, text: "To: Pee. From: Wee. XOXO" },
-  { at: 14, text: "Got anymore of them Schmibbs?" },
-  { at: 22, text: "I think about you every day :)" },
+  { item: 'coffee', at: 1, text: "Merry Christmas, Bug!" },
+  { item: 'pasta', at: 2, text: "It's the bug show, its the one and only one!" },
+  { item: 'vape', at: 3, text: "To: Pee. From: Wee. XOXO" },
+  { item: 'slider', at: 4, text: "Got anymore of them Schmibbs?" },
+  { item: 'lamb', at: 5, text: "I think about you every day :)" },
 ];
 
 export const LOOKS = {
@@ -22,7 +21,7 @@ export const ITEMS = {
   coffee: { name: 'Coffee', unlocks: 'time' },
   pasta: { name: 'Pasta', unlocks: 'dog' },
   slider: { name: 'Chicken parm sliders', unlocks: 'girl' },
-  vape: { name: 'Vape cartridges', unlocks: 'notes' },
+  vape: { name: 'Vape cartridges' },
   bone: { name: 'Giant bone', unlocks: 'toy' },
   ball: { name: 'Tennis ball', unlocks: 'toy' },
   lamb: { name: 'Lamby', unlocks: 'toy' },
