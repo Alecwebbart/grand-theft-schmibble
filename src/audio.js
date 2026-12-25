@@ -1,8 +1,8 @@
-// "Schmibb Ridin'": an original Chicano-rap-meets-chiptune cruiser, synthesised live. No samples.
-const BPM = 90, STEP = 60 / BPM / 4, SWING = 0.17;
+// "Schmibb Ridin'": an original reggaeton-meets-chiptune party tune, synthesised live. No samples.
+const BPM = 100, STEP = 60 / BPM / 4, SWING = 0.04;
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 
-let ctx, master, music, tone, duck, sfxBus, noise, pulse25, pulse12, bassV, leadV, timer = null, step = 0, nextT = 0, muted = false;
+let ctx, master, music, tone, duck, sfxBus, noise, pulse25, pulse12, bassV, echo, timer = null, step = 0, nextT = 0, muted = false;
 
 function wave(duty) { // chip-style pulse wave
   const N = 24, re = new Float32Array(N), im = new Float32Array(N);
@@ -32,11 +32,9 @@ export function initAudio() {
   // Squishy bass: one voice that slides from note to note
   const bo = node('Oscillator', { type: 'sawtooth' }), bs = node('Oscillator', { type: 'sine' }), bf = node('BiquadFilter', { type: 'lowpass', frequency: 220, Q: 7 }), bg = node('Gain', { gain: 0 }), bm = node('Gain', { gain: 0.42 });
   chainUp(bo, bm, bf, bg, duck); bs.connect(bg); bo.start(); bs.start(); bassV = { o: [bo, bs], f: bf, g: bg };
-  // Whistling West Coast lead with glide and vibrato
-  const l1 = node('Oscillator', { type: 'sine' }), l2 = node('Oscillator'), l2g = node('Gain', { gain: 0.16 }), lg = node('Gain', { gain: 0 }), vib = node('Oscillator', { frequency: 5.6 }), vg = node('Gain', { gain: 14 });
-  l2.setPeriodicWave(pulse25); l1.connect(lg); chainUp(l2, l2g, lg); vib.connect(vg); vg.connect(l1.detune); vg.connect(l2.detune);
-  const dl = node('Delay', { delayTime: STEP * 3 }), fb = node('Gain', { gain: 0.34 }), dw = node('Gain', { gain: 0.3 });
-  lg.connect(duck); chainUp(lg, dl, dw, duck); chainUp(dl, fb, dl); [l1, l2, vib].forEach(o => o.start()); leadV = { o: [l1, l2], g: lg };
+  // A short echo that keeps the lead synth bouncing
+  echo = node('Gain'); const dl = node('Delay', { delayTime: STEP * 3 }), fb = node('Gain', { gain: 0.25 }), dw = node('Gain', { gain: 0.22 });
+  echo.connect(duck); chainUp(echo, dl, dw, duck); chainUp(dl, fb, dl);
   document.addEventListener('visibilitychange', () => (document.hidden ? ctx.suspend() : ctx.resume()));
   start();
 }
@@ -72,7 +70,7 @@ function pluck(t, m, len, vol) {
   g.gain.setValueAtTime(vol, t); g.gain.setTargetAtTime(0, t + len * STEP, 0.05); chainUp(s, g, duck); s.start(t); s.stop(t + len * STEP + 0.4);
 }
 // Mariachi trumpets, played as a pair in thirds.
-const SCALE = [2, 4, 5, 7, 9, 10, 1]; // D harmonic minor
+const SCALE = [0, 2, 4, 5, 7, 9, 10]; // F major
 const third = (m) => { const want = SCALE[(SCALE.indexOf(m % 12) + 2) % 7]; for (let k = 3; k < 6; k++) if ((m + k) % 12 === want) return m + k; return m + 3; };
 function horns(t, m, steps, vol = 0.07) {
   const len = steps * STEP * 0.88;
@@ -88,55 +86,60 @@ function horns(t, m, steps, vol = 0.07) {
 const conga = (t, f, vol, slap) => { blip({ t, f: f * 1.25, to: f, len: slap ? 0.07 : 0.2, vol, type: 'sine', out: music }); hiss({ t, len: 0.025, vol: vol * (slap ? 0.9 : 0.3), type: 'bandpass', f: slap ? 2400 : 900, q: 1.2, out: music }); };
 const guiro = (t, len, vol) => { const n = Math.round(len / 0.014); for (let k = 0; k < n; k++) hiss({ t: t + k * 0.014, len: 0.008, vol: vol * (0.6 + 0.4 * k / n), type: 'bandpass', f: 3300 + k * 90, q: 3, out: music }); };
 
+const clap = (t, vol) => { for (const [d, v] of [[0, 1], [0.011, 0.7], [0.023, 0.8]]) hiss({ t: t + d, len: d > 0.02 ? 0.12 : 0.03, vol: vol * v, type: 'bandpass', f: 1700, q: 0.9, out: music }); };
+const snap = (t, vol) => { hiss({ t, len: 0.09, vol, type: 'bandpass', f: 2300, q: 0.6, out: music }); blip({ t, f: 330, to: 190, len: 0.07, vol: vol * 0.75, type: 'triangle', out: music }); };
+// Bright, bubbly lead: a chip pulse with a bell-like octave on top
+const pop = (t, m, len, vol) => { blip({ t, f: hz(m), len: len * STEP + 0.05, vol, type: pulse25, out: echo, cut: 5200, cutTo: 1500 }); blip({ t, f: hz(m + 12), len: 0.12, vol: vol * 0.5, type: 'sine', out: echo }); };
+
 /* ---- the tune ---- */
-const CH = { D: [62, 65, 69, 74], G: [62, 67, 70, 74], B: [62, 65, 70, 74], A: [61, 64, 67, 73], C: [60, 64, 67, 72] };
-const ROOT = { D: 38, G: 31, B: 34, A: 33, C: 36 };
-const VERSE = ['D', 'D', 'G', 'G', 'D', 'B', 'A', 'A'], WALK = ['D', 'C', 'B', 'A', 'D', 'C', 'B', 'A']; // WALK is the old Spanish walk-down
+const CH = { F: [60, 65, 69, 72], C: [60, 64, 67, 72], D: [62, 65, 69, 74], B: [62, 65, 70, 74] };
+const ROOT = { F: 41, C: 36, D: 38, B: 34 };
+const PROG = ['F', 'C', 'D', 'B']; // happy, round and round
 // [step in 4-bar phrase, note, length in steps]
-const HOOK = [[0, 81, 6], [6, 82, 2], [8, 81, 3], [12, 77, 4], [16, 76, 3], [20, 77, 2], [22, 74, 8], [32, 79, 5], [38, 81, 2], [40, 82, 5], [46, 81, 2], [48, 79, 4], [52, 77, 3], [56, 76, 2], [58, 74, 6]];
-const TURN = [[0, 86, 4], [5, 85, 1], [6, 86, 4], [12, 81, 4], [16, 82, 3], [20, 81, 3], [24, 77, 6], [32, 76, 3], [36, 77, 2], [38, 79, 2], [40, 81, 6], [48, 82, 3], [52, 81, 2], [54, 79, 2], [56, 76, 3], [60, 73, 4]];
-const HORNS = [[0, 77, 3], [3, 77, 1], [4, 81, 5], [10, 79, 1], [11, 77, 1], [12, 76, 2], [14, 77, 2], [16, 74, 8], [32, 79, 3], [35, 79, 1], [36, 82, 5], [42, 81, 1], [43, 79, 1], [44, 77, 2], [46, 79, 2], [48, 74, 8]];
-const STAB = { D: 74, C: 72, B: 70, A: 69 };
-const BASS = [[0, 0, 5], [6, 0, 2], [8, 12, 1], [10, 0, 3], [14, 7, 2]];
-const BASS2 = [[0, 0, 3], [3, 0, 2], [6, 7, 2], [8, 0, 1], [10, 12, 2], [13, 7, 2], [15, 12, 1]];
+const HOOK = [[0, 81, 2], [3, 81, 2], [6, 84, 2], [8, 81, 2], [11, 79, 2], [14, 77, 2], [16, 79, 2], [19, 79, 2], [22, 81, 2], [24, 79, 2], [27, 76, 2], [30, 72, 2],
+  [32, 77, 2], [35, 77, 2], [38, 81, 2], [40, 77, 2], [43, 76, 2], [46, 74, 2], [48, 74, 2], [51, 77, 2], [54, 79, 2], [56, 81, 1], [58, 79, 1], [60, 77, 1], [62, 79, 1]];
+const BOUNCE = [[0, 77, 1], [2, 77, 1], [3, 77, 1], [6, 81, 1], [8, 79, 1], [10, 77, 1], [11, 79, 2], [16, 76, 1], [18, 76, 1], [19, 76, 1], [22, 79, 1], [24, 77, 1], [26, 76, 1], [27, 72, 2],
+  [32, 74, 1], [34, 74, 1], [35, 74, 1], [38, 77, 1], [40, 76, 1], [42, 74, 1], [43, 76, 2], [48, 77, 1], [50, 77, 1], [51, 79, 1], [54, 81, 1], [56, 82, 1], [58, 81, 1], [59, 84, 3]];
+const HORNS = [[2, 77, 1], [3, 79, 1], [4, 81, 3], [10, 79, 1], [11, 81, 3], [18, 76, 1], [19, 77, 1], [20, 79, 3], [26, 77, 1], [27, 79, 3],
+  [34, 74, 1], [35, 76, 1], [36, 77, 3], [42, 79, 1], [43, 81, 3], [48, 82, 2], [51, 81, 2], [54, 79, 2], [56, 77, 2], [59, 79, 3]];
+const BASS = [[0, 0, 2], [3, 0, 2], [6, 12, 1], [8, 0, 2], [11, 7, 2], [14, 12, 1]];
 
 function voice(v, m, t, len, vol, glide) {
   v.o.forEach(o => o.frequency.setTargetAtTime(hz(m), t, glide));
-  v.g.gain.setTargetAtTime(vol, t, 0.012); v.g.gain.setTargetAtTime(0, t + len * STEP * 0.86, 0.035);
+  v.g.gain.setTargetAtTime(vol, t, 0.008); v.g.gain.setTargetAtTime(0, t + len * STEP * 0.8, 0.025);
 }
-// 32 bars: whistle lead, trumpets, the walk-down, then everybody.
+// 32 bars: hook, trumpets, a clap-along breakdown that builds, then the whole party.
 function play(s, t) {
-  const bar = Math.floor(s / 16) % 32, i = s % 16, sec = Math.floor(bar / 8), c = (sec === 2 ? WALK : VERSE)[bar % 8], ph = s % 64, brk = bar >= 30;
-  // Drums: slow, heavy, rolling
-  if ([0, 6, 10].includes(i) || (bar % 4 === 3 && i === 15)) if (!(brk && i > 0)) {
-    blip({ t, f: 140, to: 38, len: 0.32, vol: 1, type: 'sine', out: music });
-    duck.gain.setValueAtTime(0.5, t); duck.gain.linearRampToValueAtTime(1, t + 0.17);
+  const bar = Math.floor(s / 16) % 32, i = s % 16, sec = Math.floor(bar / 8), c = PROG[bar % 4], ph = s % 64;
+  const down = sec === 2 && bar % 8 < 4, build = bar === 23, stop = build && i >= 14; // a tiny gap before the party comes back
+  // The dembow: four on the floor, with the snare bouncing 3-3-2 against it
+  if (i % 4 === 0 && !build && !(down && i % 8)) {
+    blip({ t, f: 150, to: 46, len: 0.2, vol: 0.95, type: 'sine', out: music });
+    duck.gain.setValueAtTime(0.6, t); duck.gain.linearRampToValueAtTime(1, t + 0.12);
   }
-  if (i === 4 || i === 12) for (const [d, v] of [[0, 0.4], [0.013, 0.28], [0.027, 0.2]]) hiss({ t: t + d, len: d ? 0.1 : 0.17, vol: v, type: 'bandpass', f: 1500, q: 0.7, out: music });
-  if (i % 2 === 0) hiss({ t, len: i === 14 ? 0.18 : 0.03, vol: i % 4 ? 0.09 : 0.055, out: music });
+  if ([3, 6, 11, 14].includes(i) && !build) snap(t, i % 8 === 3 ? 0.36 : 0.44);
+  if (build && !stop) snap(t, 0.12 + i * 0.024); // snare roll
+  if (bar % 8 === 7 && !build && i >= 12) snap(t, 0.2 + (i - 12) * 0.06);
+  if (i % 2 === 0 && !stop) hiss({ t, len: i % 4 === 2 ? 0.07 : 0.025, vol: i % 4 === 2 ? 0.11 : 0.06, out: music });
+  if ((down || sec === 3) && i % 8 === 4) clap(t, 0.34);
   // Congas and guiro
-  if ([3, 6].includes(i)) conga(t, 310, 0.17, true); if ([10, 11].includes(i)) conga(t, 205, 0.24); if (i === 14) conga(t, 255, 0.2);
-  if (bar % 2 && i === 15) conga(t, 310, 0.15, true);
-  if (sec > 0) { if (i % 8 === 0) guiro(t, 0.15, 0.09); if (i % 8 === 4 || i % 8 === 6) guiro(t, 0.05, 0.075); }
-  // Low-rider bass
-  for (const [a, n, l] of (sec === 2 ? BASS2 : BASS)) if (a === i) {
-    voice(bassV, ROOT[c] + n, t, l, 0.5, 0.03);
-    bassV.f.frequency.setValueAtTime(800, t); bassV.f.frequency.exponentialRampToValueAtTime(150, t + l * STEP + 0.06);
+  if (!build) { if (i === 2 || i === 7) conga(t, 330, 0.14, true); if (i === 10) conga(t, 220, 0.2); if (i === 13) conga(t, 275, 0.17); }
+  if (sec > 0 && !build) { if (i % 8 === 0) guiro(t, 0.11, 0.07); if (i % 8 === 4 || i % 8 === 6) guiro(t, 0.04, 0.06); }
+  // Bouncing bass
+  if (!build) for (const [a, n, l] of BASS) if (a === i) {
+    voice(bassV, ROOT[c] + n, t, l, 0.46, 0.006);
+    bassV.f.frequency.setValueAtTime(1300, t); bassV.f.frequency.exponentialRampToValueAtTime(260, t + l * STEP + 0.04);
   }
-  // Nylon guitar: rolling picks, then a quick strum
-  const pick = { 0: -1, 2: 0, 3: 1, 5: 2, 7: 3, 8: 1, 10: 2, 11: 1 }[i];
-  if (pick !== undefined) pluck(t, pick < 0 ? CH[c][0] - 12 : CH[c][pick], 4, 0.21);
-  if (i === 13 || i === 14) CH[c].forEach((n, k, l) => pluck(t + (i === 13 ? k : l.length - k) * 0.011, n, i === 13 ? 1 : 2, 0.12));
-  if (brk) { const run = bar === 30 ? [81, 82, 81, 79, 77, 79, 77, 76] : [74, 76, 77, 76, 73, 76, 73, 69]; if (i % 2 === 0) pluck(t, run[i / 2], 2, 0.3); }
-  // Chip sparkle keeps it a video game
-  if (sec === 2 && !brk) blip({ t, f: hz(CH[c][[0, 2, 1, 3][s % 4]] + 12), len: 0.085, vol: 0.026, type: pulse12, out: duck });
-  if (brk) return;
-  // Trumpets
-  if (sec === 1 && bar % 8 < 4) for (const [a, n, l] of HORNS) if (a === ph) horns(t, n, l);
-  if (sec === 2) { const l = { 0: 3, 3: 1, 4: 3, 10: 2, 12: 3 }[i]; if (l) horns(t, STAB[c] + (i === 10 && c !== 'C' ? (c === 'A' ? 4 : c === 'B' ? 4 : 3) : 0), l, 0.062); }
-  if (sec === 3 && bar % 4 === 1 && i === 8) [74, 76, 77, 79].forEach((n, k) => horns(t + k * STEP * 2, n, k === 3 ? 3 : 2, 0.05));
-  // The whistle
-  if (sec !== 2) { const L = bar % 8 >= 4 ? TURN : sec === 1 ? [] : HOOK; for (const [a, n, l] of L) if (a === ph) voice(leadV, n, t, l, 0.115, 0.045); }
+  // Guitar chops in the gaps
+  if (!build && [2, 6, 10, 14].includes(i)) CH[c].forEach((n, k, l) => pluck(t + (i % 8 === 2 ? k : l.length - k) * 0.007, n + (n < 62 ? 12 : 0), 1.2, 0.12));
+  // Chip sparkle
+  if (sec === 3 || build) { if (!stop) blip({ t, f: hz(CH[c][s % 4] + 12 + (build && i > 7 ? 12 : 0)), len: 0.06, vol: 0.026, type: pulse12, out: duck }); }
+  // Tunes
+  if (build) return;
+  const solo = sec === 1 && bar % 8 < 4, lead = down || sec === 1 ? BOUNCE : HOOK;
+  if (solo) { for (const [a, n, l] of HORNS) if (a === ph) horns(t, n, l, 0.066); }
+  else if (sec === 1 || (sec === 3 && bar % 8 >= 4)) { if ([0, 3, 6].includes(i)) horns(t, ROOT[c] + (ROOT[c] < 36 ? 36 : 24), i === 6 ? 2 : 1, 0.05); } // chord stabs behind the lead
+  if (!solo) for (const [a, n, l] of lead) if (a === ph) pop(t, n, l, down ? 0.1 : 0.12);
 }
 function start() {
   if (timer) return; nextT = ctx.currentTime + 0.08;
