@@ -35,11 +35,11 @@ export function makeHalos(scene, N) {
     transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, h: { value: 800 } },
     vertexShader: `attribute float kind; uniform float t,h; varying float k,p,f; void main(){
       k=kind; p=.5+.5*sin(t*5.); vec4 q=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*q;
-      f=smoothstep(110.,50.,-q.z); gl_PointSize=mix(1.0+.18*p,2.9+.6*p,k)*projectionMatrix[1][1]*h*.5/max(1.,-q.z); }`,
+      f=smoothstep(110.,50.,-q.z); gl_PointSize=mix(.85+.08*p,2.9+.6*p,k)*projectionMatrix[1][1]*h*.5/max(1.,-q.z); }`,
     fragmentShader: `uniform float t; varying float k,p,f; void main(){
       vec2 c=(gl_PointCoord-.5)*2.; float d=length(c), a=atan(c.y,c.x);
       float glow=pow(max(0.,1.-d),1.6), rays=(.5+.5*sin(a*8.+t*1.6))*smoothstep(1.,.35,d)*smoothstep(.12,.4,d), ring=smoothstep(.07,0.,abs(d-.62-.12*p));
-      float s=mix(glow*(.55+.3*p), glow*(.95+.45*p)+rays*(.2+.2*p)+ring*(.3+.45*p), k);
+      float s=mix(glow*(.2+.1*p), glow*(.95+.45*p)+rays*(.2+.2*p)+ring*(.3+.45*p), k);
       gl_FragColor=vec4(mix(vec3(1.,.72,.16),vec3(1.35,1.2,.75),glow*glow+ring*.4*k),min(1.,s)*f);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
