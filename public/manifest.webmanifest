@@ -1,0 +1,1 @@
+{ "name": "Grand Theft Schmibble", "short_name": "Schmibble", "start_url": "./", "display": "standalone", "orientation": "portrait", "background_color": "#3b2a78", "theme_color": "#ff5f8f", "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }] }

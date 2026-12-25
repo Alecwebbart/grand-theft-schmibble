@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grand Theft Schmibble</title>
+<meta name="description" content="One very determined dog. One very tight leash. A Miami endless runner.">
+<meta name="theme-color" content="#ff5f8f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Schmibble">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.png">
+<link rel="apple-touch-icon" href="./icon.png">
+</head>
+<body data-screen="loading">
+<div id="frame">
+  <canvas id="game" aria-label="Game view"></canvas>
+  <div id="flash"></div>
+
+  <div id="hud">
+    <div class="left"><div id="hearts" role="img"></div><div class="pill"><span data-icon="schmibb"></span><b id="count">0</b></div></div>
+    <div class="right"><b id="dist">0 m</b><button id="pauseBtn" aria-label="Pause"><i></i><i></i></button></div>
+  </div>
+  <div id="toast" role="status"></div>
+  <div id="hint"><b>Swipe</b> or use <b>WASD / arrow keys</b><span>Up jumps, down slides</span></div>
+
+  <main class="panel" id="menu">
+    <h1><span>Grand Theft</span><em>Schmibble</em></h1>
+    <div class="foot">
+      <p id="best"></p>
+      <button class="big" id="play">Walk the dog</button>
+      <div class="row"><button class="openStash">Stash</button><button class="mute"></button></div>
+    </div>
+  </main>
+
+  <div class="panel shade" id="pause"><h2>Paused</h2><button class="big" id="resume">Keep running</button><div class="row"><button id="quit">Quit run</button><button class="mute"></button></div></div>
+
+  <div class="panel shade" id="over">
+    <h2 id="overTitle">Busted!</h2>
+    <div class="stats"><div><b id="rDist"></b><span>dragged</span></div><div><b id="rCount"></b><span>Schmibbs</span></div></div>
+    <div id="rItems"></div><div id="rUnlock"></div>
+    <button class="big" id="again">Go again</button><div class="row"><button class="openStash">Stash</button><button id="home">Menu</button></div>
+  </div>
+
+  <div class="sheet" id="stash" role="dialog" aria-label="Stash" hidden><header><h2>Stash</h2><button class="close">Done</button></header><div id="stashBody"></div></div>
+  <div id="noteView" role="dialog" aria-label="Love note" hidden><div><p id="noteText"></p><button>Close</button></div></div>
+  <div id="loading"><p>Leashing up…</p></div>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

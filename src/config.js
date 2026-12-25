@@ -1,0 +1,54 @@
+// Everything you're likely to want to personalise lives in this file.
+// This repo is public: anything written here can be read by anyone.
+
+export const NAMES = { girl: 'Bug', dog: 'Ms. Bella Squirrel' };
+
+// Love notes, unlocked by collecting vape cartridges. Replace the text below.
+// `at` is how many cartridges (across all runs) it takes to open each note.
+export const LOVE_NOTES = [
+  { at: 1, text: '(Love note #1 goes here. Edit src/config.js)' },
+  { at: 4, text: '(Love note #2 goes here. Edit src/config.js)' },
+  { at: 8, text: '(Love note #3 goes here. Edit src/config.js)' },
+  { at: 14, text: '(Love note #4 goes here. Edit src/config.js)' },
+  { at: 22, text: '(Love note #5 goes here. Edit src/config.js)' },
+];
+
+export const LOOKS = {
+  skin: '#f0b996', hair: '#f3cf74', eyes: '#4f8fc0',
+  fur: '#6f4223', furDark: '#4c2a16', leash: '#c89f6a',
+};
+
+export const ITEMS = {
+  coffee: { name: 'Coffee', unlocks: 'time' },
+  pasta: { name: 'Pasta', unlocks: 'dog' },
+  slider: { name: 'Chicken parm sliders', unlocks: 'girl' },
+  vape: { name: 'Vape cartridges', unlocks: 'notes' },
+};
+
+export const UNLOCKS = {
+  time: [
+    { id: 'day', name: 'Beach day', at: 0 },
+    { id: 'sunset', name: 'Pink sunset', at: 3 },
+    { id: 'night', name: 'Neon night', at: 9 },
+  ],
+  dog: [
+    { id: 'classic', name: 'Red harness', at: 0, harness: '#c4262e' },
+    { id: 'shades', name: 'Undercover', at: 3, harness: '#17181d', shades: true },
+    { id: 'chain', name: 'Gold chain', at: 8, harness: '#5b2a86', chain: true },
+    { id: 'flamingo', name: 'Flamingo boss', at: 15, harness: '#ff5fa2', chain: true, shades: true },
+  ],
+  girl: [
+    { id: 'beach', name: 'Dog walk', at: 0, top: '#ff6f91', shorts: '#5b86b8', shoes: '#ffffff' },
+    { id: 'tennis', name: 'Tennis club', at: 3, top: '#f7f7ef', shorts: '#2f9e6b', shoes: '#ffffff', visor: '#2f9e6b' },
+    { id: 'vice', name: 'Vice night', at: 8, top: '#18c5c0', shorts: '#f4f0ea', shoes: '#ff4fa0', shades: true },
+    { id: 'gold', name: 'Schmibb heiress', at: 15, top: '#e5b13a', shorts: '#2a2030', shoes: '#e5b13a', shades: true, visor: '#e5b13a' },
+  ],
+};
+
+export const TUNING = {
+  hearts: 3,
+  laneWidth: 1.9,
+  startSpeed: 12, maxSpeed: 25, accel: 0.11, // metres per second
+  jumpHeight: 1.75, jumpTime: 0.68, slideTime: 0.68,
+  invulnerable: 1.7,
+};
