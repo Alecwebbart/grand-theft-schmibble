@@ -53,7 +53,7 @@ export function makeDog() {
   const tg = group(mesh(torso, M.fur)); tg.position.y = -PY; body.add(tg);
 
   // Harness, collar, chain
-  const harnessMat = phys('#c4262e', { roughness: 0.55, sheen: 0.5 }), collarMat = harnessMat.clone();
+  const harnessMat = phys('#c39a68', { roughness: 0.55, sheen: 0.5 }), collarMat = harnessMat.clone();
   const axis = nd.toArray();
   tg.add(
     mesh(strap(field, [0, 0.88, -0.1], [0, 0, 1], 0.1, 0.02), harnessMat),
@@ -67,6 +67,12 @@ export function makeDog() {
   const clip = new THREE.Object3D(); clip.position.set(0, ringY + 0.02, -0.02); tg.add(clip);
   const cAt = [0, nA[1] + nd.y * 0.36, nA[2] + nd.z * 0.36];
   tg.add(mesh(strap(field, cAt, axis, 0.075, 0.02), collarMat));
+  // Polka dots, in two staggered rows around the collar
+  const dots = new THREE.Group(), dotMat = phys('#ffd92e', { roughness: 0.5 }); tg.add(dots);
+  for (const row of [0, 1]) loop(field, cAt, axis, row ? 0.017 : -0.017, 52).forEach(({ p, dir }, i) => {
+    if (i % 2 !== row) return;
+    const d = ball(0.0145, dotMat, 0, 0, 0, 1, 1, 0.35); d.position.copy(p).addScaledVector(dir, 0.02); d.lookAt(d.position.clone().add(dir)); d.castShadow = false; dots.add(d);
+  });
   const bot = loop(field, cAt, axis, 0).reduce((a, b) => (b.p.y < a.p.y ? b : a)).p;
   const tag = new THREE.Group(); tag.position.set(0, bot.y - 0.075, bot.z - 0.035); tag.rotation.x = 0.35;
   const heart = [ball(0.016, phys('#e0708c'), 0.012, 0.008, -0.008, 1, 1, 0.4), ball(0.016, phys('#e0708c'), -0.012, 0.008, -0.008, 1, 1, 0.4), ball(0.016, phys('#e0708c'), 0, -0.01, -0.008, 0.9, 1.2, 0.4)];
@@ -189,7 +195,7 @@ export function makeDog() {
   return {
     root, clip, head, mouth,
     carry(id) { mouth.children.forEach(c => { c.visible = c.name === id; }); tongue.visible = !id || id === 'none'; },
-    outfit(o) { harnessMat.color.set(o.harness); collarMat.color.set(o.collar || o.harness); shades.visible = !!o.shades; chain.visible = !!o.chain; },
+    outfit(o) { harnessMat.color.set(o.harness); collarMat.color.set(o.collar || o.harness); dots.visible = !!o.spots; if (o.spots) dotMat.color.set(o.spots); shades.visible = !!o.shades; chain.visible = !!o.chain; },
     update(dt, { speed = 0, sliding = false, air = false, vy = 0, turn = 0, sit = false }) {
       st.t += dt * (speed > 0.5 ? 4 + speed * 0.62 : 2.2);
       st.slide = damp(st.slide, sliding ? 1 : 0, 22, dt);

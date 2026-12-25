@@ -47,7 +47,7 @@ export const UNLOCKS = {
     { id: 'night', name: 'Neon night', at: 9 },
   ],
   dog: [
-    { id: 'classic', name: 'Red harness', at: 0, harness: '#c4262e', collar: '#2f5a49' },
+    { id: 'classic', name: 'Tan harness', at: 0, harness: '#c39a68', collar: '#12c2b4', spots: '#ffd92e' },
     { id: 'shades', name: 'Undercover', at: 3, harness: '#17181d', shades: true },
     { id: 'chain', name: 'Gold chain', at: 8, harness: '#5b2a86', chain: true },
     { id: 'flamingo', name: 'Flamingo boss', at: 15, harness: '#ff5fa2', chain: true, shades: true },
