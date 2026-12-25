@@ -37,6 +37,19 @@ export function cap(a, b, ra, rb, color, o = {}) {
   };
 }
 
+// A donut: ring radius R, tube radius r, around the (unit) axis n.
+export function ring(c, n, R, r, color, o = {}) {
+  return {
+    color, ...o,
+    min: c.map(v => v - R - r), max: c.map(v => v + R + r),
+    d(x, y, z) {
+      x -= c[0]; y -= c[1]; z -= c[2];
+      const h = x * n[0] + y * n[1] + z * n[2], q = Math.sqrt(Math.max(0, x * x + y * y + z * z - h * h));
+      return Math.hypot(q - R, h) - r;
+    },
+  };
+}
+
 export const mirror = (fn) => [fn(1), fn(-1)].flat();
 
 export function sculpt(prims, { res = 40, k = 0.06, disp = null, paint = null } = {}) {
