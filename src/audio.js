@@ -171,6 +171,7 @@ export const sfx = new Proxy({
   lane() { hiss({ len: 0.1, vol: 0.07, type: 'bandpass', f: 1000, to: 1800 }); },
   bark(at = 0) { const t = ctx.currentTime + at; blip({ t, f: 250, to: 105, len: 0.15, vol: 0.5, type: 'sawtooth', cut: 1500, cutTo: 420, q: 3 }); hiss({ t, len: 0.11, vol: 0.2, type: 'bandpass', f: 850, q: 1.4 }); },
   hit() { blip({ f: 170, to: 38, len: 0.32, vol: 0.6, type: 'triangle' }); hiss({ len: 0.24, vol: 0.4, type: 'lowpass', f: 2400, to: 260 }); sfx.bark(0.12); },
+  siren() { const t = ctx.currentTime; for (const k of [0, 0.42]) { blip({ t: t + k, f: 520, to: 1250, len: 0.2, vol: 0.055, type: pulse25, cut: 3200, a: 0.02 }); blip({ t: t + k + 0.2, f: 1250, to: 560, len: 0.2, vol: 0.05, type: pulse25, cut: 3200, a: 0.01 }); } }, // whoop whoop
   honk() { for (const f of [392, 494]) blip({ f, len: 0.32, vol: 0.05, type: 'sawtooth', cut: 1700, a: 0.02 }); },
   over() { [74, 72, 69, 65, 62].forEach((n, i) => blip({ t: ctx.currentTime + 0.3 + i * 0.15, f: hz(n), to: hz(n - 1), len: 0.32, vol: 0.13, type: pulse25 })); },
 }, { get: (o, k) => (...a) => { if (ctx && ctx.state === 'running') o[k](...a); } });

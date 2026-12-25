@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { M, canvas, speckle, mesh, std } from './materials.js';
 import { makeScenery, pick } from './props.js';
+import { makeWreck } from './crime.js';
 import { isChristmas, makeKits, makeSnowfall, road, snowy } from './christmas.js';
 
 export const THEMES = {
@@ -62,10 +63,10 @@ export function createWorld(scene, renderer) {
     const p = mesh(new THREE.PlaneGeometry(w, LEN), mat, x, y, -LEN / 2 + 45, -Math.PI / 2); p.castShadow = false; scene.add(p); strips.push([tex, m]);
   };
   const asphalt = rgb(canvas(512, 1024, (g, w, h) => {
-    g.fillStyle = '#5d5b63'; g.fillRect(0, 0, w, h); speckle(g, w, h, 16000, ['#6c6a72', '#504e57', '#7b7780', '#474550'], 1, 3);
-    for (let i = 0; i < 9; i++) { g.strokeStyle = '#3e3c45'; g.lineWidth = 2; g.beginPath(); let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y); for (let j = 0; j < 7; j++) { x += Math.random() * 40 - 20; y += 20; g.lineTo(x, y); } g.stroke(); }
-    const lane = 1.9 / 6.4 * w; g.fillStyle = '#f7efd9'; for (const s of [-0.5, 0.5]) for (const y of [0, h / 2]) g.fillRect(w / 2 + s * lane - 5, y + 60, 10, h * 0.24);
-    g.fillStyle = '#ffc93d'; g.fillRect(12, 0, 9, h); g.fillRect(w - 21, 0, 9, h);
+    g.fillStyle = '#94919a'; g.fillRect(0, 0, w, h); speckle(g, w, h, 16000, ['#a19ea7', '#898690', '#aba8b0', '#827f89'], 1, 3);
+    for (let i = 0; i < 9; i++) { g.strokeStyle = '#77747e'; g.lineWidth = 2; g.beginPath(); let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y); for (let j = 0; j < 7; j++) { x += Math.random() * 40 - 20; y += 20; g.lineTo(x, y); } g.stroke(); }
+    const lane = 1.9 / 6.4 * w; g.fillStyle = '#fffdf4'; for (const s of [-0.5, 0.5]) for (const y of [0, h / 2]) g.fillRect(w / 2 + s * lane - 5, y + 60, 10, h * 0.24);
+    g.fillStyle = '#ffb81c'; g.fillRect(12, 0, 9, h); g.fillRect(w - 21, 0, 9, h);
   }));
   strip(6.4, 0, 0, 12, asphalt, { rx: 1, r: 0.8 });
   const grass = () => rgb(canvas(512, 512, (g, w, h) => {
@@ -89,6 +90,9 @@ export function createWorld(scene, renderer) {
     belt(16, 11, s > 0 ? 2 : 7, i => { const n = (i + (s > 0 ? 0 : 1)) % 3, o = dress(sc.palms[n].clone(), kits.palms[n]); o.position.x = s * 4.05; o.rotation.y = i * 1.9; return o; });
     belt(6, 29, s > 0 ? 5 : 19, () => { const o = dress(sc.lamp.clone(), kits.lamp); o.position.x = s * 3.75; o.rotation.y = s > 0 ? Math.PI : 0; return o; });
   }
+
+  // Now and then, a car has ended up on somebody's lawn (always between two houses).
+  [[1, 84.5, '#c23a3a'], [-1, 116.5, '#3f7fc4']].forEach(([s, start, color]) => { const w = makeWreck(color); belt(2, 91, start, () => { const o = w.clone(); o.position.set(s * 9.3, 0.08, 0); o.rotation.y = s > 0 ? 0 : Math.PI; return o; }); });
 
   return {
     sun,

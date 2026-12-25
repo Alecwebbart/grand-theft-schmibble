@@ -5,6 +5,7 @@ import { makeObstacles, makePeople, makePups, makePickups, schmibbGeometry, pick
 import { makeLeash } from './girl.js';
 import { M } from './materials.js';
 import { makeHalos } from './fx.js';
+import { makeCrime, flash } from './crime.js';
 
 const chance = (p) => Math.random() < p;
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -18,18 +19,18 @@ const rigs = (proto) => { // clone a walking figure and keep its animation worki
 export const cruise = (d) => Math.min(T.maxSpeed, T.startSpeed + d * T.speedUp);
 
 export function createCourse(scene) {
-  const obs = makeObstacles(), people = makePeople(), pups = makePups(), pickups = makePickups();
+  const crime = makeCrime(), obs = { ...makeObstacles(), ...crime.obstacles }, people = makePeople(), pups = makePups(), pickups = makePickups();
   const pools = {}, live = [], MAXS = 170, SEE = 150;
   const schm = new THREE.InstancedMesh(schmibbGeometry(), M.gloss, MAXS); schm.frustumCulled = false; schm.castShadow = true; scene.add(schm);
   const halos = makeHalos(scene, MAXS + 20);
-  let bits = [], row = 0, nextAt = 0, clear = [0, 0, 0], sinceItem = 0, lastLane = 1, time = 0, bag = [];
+  let bits = [], row = 0, nextAt = 0, clear = [0, 0, 0], sinceItem = 0, lastLane = 1, time = 0, bag = [], scenes = [];
   const cars = Object.keys(obs).filter(k => obs[k].car), lows = ['cooler', 'bins', 'hedge', 'flamingos'];
   const banners = shuffle(Object.keys(obs).filter(k => k.startsWith('banner') && k !== 'banner0')); let nextBanner = 0; // taken in turn, so she sees them all
   const take = (key, make) => { const p = pools[key] ??= []; const o = p.pop() || make(); o.userData.key = key; o.visible = true; scene.add(o); return o; };
   const drop = (o) => { o.visible = false; scene.remove(o); pools[o.userData.key].push(o); };
   const X = (l) => (l - 1) * T.laneWidth;
   const put = (key, make, o) => { const m = take(key, make); m.position.set(o.x ?? X(o.lane), 0, -o.at); m.rotation.y = o.ry ?? 0; live.push({ m, k: 0, hit: false, ...o }); return m; };
-  const obstacle = (key, lane, at, extra = {}) => { const b = obs[key]; put(key, () => b.m.clone(), { lane, at, d: b.d, low: b.low, high: b.high, full: b.full, wide: b.wide, car: b.car, k: b.car ? 0.42 : 0, x: b.wide ? 0 : X(lane), ry: !b.car && !b.wide && b.low && chance(0.5) ? Math.PI : 0, ...extra }); };
+  const obstacle = (key, lane, at, extra = {}) => { const b = obs[key]; put(key, () => b.m.clone(), { lane, at, d: b.d, low: b.low, high: b.high, full: b.full, wide: b.wide, car: b.car, siren: b.siren, k: b.car ? 0.42 : 0, x: b.wide ? 0 : X(lane), ry: !b.car && !b.wide && b.low && chance(0.5) ? Math.PI : 0, ...extra }); };
   const person = (i, lane, at, o) => put('person' + i, () => rigs(people[i].m), { lane, at, d: 0.5, full: true, k: 0.1, ry: Math.PI, walk: 7, ...o });
   const trail = (lane, from, to, arc) => { for (let z = from; z < to; z += 1.5) if (bits.length < MAXS) { const f = arc === undefined ? 0 : Math.max(0, 1 - ((z - arc) / 4.2) ** 2); bits.push({ lane, x: X(lane), at: z, y: 0.42 + f * 1.45, r: Math.random() * 6 }); } };
 
@@ -45,13 +46,19 @@ export function createCourse(scene) {
         const pm = person(i, a, at, {}), dm = put('pup' + j, () => rigs(pups[j].m || pups[j]), { lane: b, at: at + 0.4, d: 0.5, low: true, k: 0.1, ry: Math.PI, walk: 11 });
         const l = take('leash', makeLeash); live.push({ m: l, leash: [pm, dm, flip ? -1 : 1], at, k: 0.1, lane: -9 }); open = open.filter(q => q !== a); arcLane = b;
       }
+    } else if (r < 0.5 && row > 4) { // police business
+      if (!scenes.length) scenes = shuffle(['stop', 'arrest', 'burning', 'chase']);
+      const kind = scenes.pop(), s = chance(0.5) ? 1 : -1, l = [s, -s].map(q => q + 1).find(q => !clear[q]);
+      if (kind === 'chase') { // they sprint across; the way through is behind them, on the side they came from
+        if (!clear[1] && !clear[s + 1]) { [0, 1.3, 2.1].forEach((off, i) => put('chase' + i, () => rigs(crime.chase[i].m), { lane: 1, at: at + (i === 2 ? 1 : 0), d: 0.6, full: true, ry: -s * Math.PI / 2, walk: 15, cross: s, off, siren: i === 1 })); open = [1 - s]; }
+      } else if (l !== undefined) { obstacle(kind === 'burning' ? kind : kind + (l === 2 ? 'R' : 'L'), l, at); open = open.filter(q => q !== l); }
     } else {
       const n = chance(diff * 0.3) ? 3 : chance(0.25 + diff * 0.4) ? 2 : 1, lanes = shuffle([0, 1, 2]).slice(0, n); let walls = 0;
       for (const l of lanes) {
         const maxW = n === 3 ? 2 : 2, q = Math.random();
         if (q < 0.5 && walls < maxW && !clear[l]) {
           walls++; open = open.filter(z => z !== l);
-          if (q < 0.27 && row > 4) { obstacle(pick(cars), l, at); clear[l] = 3; } else if (q < 0.39) person(0, l, at, {}); else obstacle(chance(0.5) ? 'truck' : pick(cars), l, at, { k: 0, car: false, ry: Math.PI });
+          if (q < 0.27 && row > 4) { obstacle(chance(0.2) ? 'cop' : pick(cars), l, at); clear[l] = 3; } else if (q < 0.39) person(0, l, at, {}); else obstacle(chance(0.5) ? 'truck' : pick(cars), l, at, { k: 0, car: false, ry: Math.PI });
         } else if (q < 0.8 || clear[l]) { if (clear[l]) continue; obstacle(pick(lows), l, at); arcLane = l; } else obstacle('barrier', l, at);
       }
     }
@@ -68,8 +75,10 @@ export function createCourse(scene) {
     pickups, live,
     reset() { live.splice(0).forEach(o => drop(o.m)); bits = []; row = 0; nextAt = 26; clear = [0, 0, 0]; sinceItem = 2; lastLane = 1; },
     stop() { nextAt = Infinity; },
+    // Draw the police scenes once while loading, so the first one doesn't stutter.
+    warm(draw) { const all = [...Object.values(crime.obstacles), ...crime.chase].map(o => o.m); all.forEach(m => { m.position.set(0, 0, -20); scene.add(m); }); draw(); all.forEach(m => { scene.remove(m); m.position.set(0, 0, 0); }); },
     update(dt, dist, speed, me, on) {
-      time += dt; halos.begin(time); const diff = Math.min(1, dist / T.rampOver);
+      time += dt; halos.begin(time); flash(time); const diff = Math.min(1, dist / T.rampOver);
       while (nextAt < dist + SEE) { const gap = cruise(nextAt) * THREE.MathUtils.lerp(T.gapStart, T.gapEnd, diff); spawnRow(nextAt, diff, gap); nextAt += gap; }
       for (let i = live.length - 1; i >= 0; i--) {
         const o = live[i], base = dist - o.at, z = base * (1 + o.k);
@@ -79,8 +88,10 @@ export function createCourse(scene) {
         }
         o.m.position.z = z; o.m.userData.walk?.(time * o.walk + o.at);
         if (o.item) { o.m.position.y = 1 + Math.sin(time * 3.2 + o.at) * 0.2; o.m.rotation.y = time * 2.4; halos.add(o.m.position.x, o.m.position.y + 0.12, z - 0.45, true); o.m.scale.setScalar(PICKUP_SCALE[o.item] ?? 1.35); }
+        if (o.cross) { const q = o.cross * (1.9 - o.off + z * 0.25); o.m.position.x = q; o.m.visible = Math.abs(q) < 9.5; }
         if (!me) continue;
-        if (o.car && !o.honk && z > -34 && Math.abs(me.x - o.m.position.x) < 1) { o.honk = true; on.honk(); }
+        if (o.siren && !o.heard && z > -36) { o.heard = true; on.siren(); }
+        if (o.car && !o.siren && !o.honk && z > -34 && Math.abs(me.x - o.m.position.x) < 1) { o.honk = true; on.honk(); }
         if (o.hit) continue;
         const inZ = z + o.d / 2 > -1.25 && z - o.d / 2 < 0.35, inX = o.wide || Math.abs(me.x - o.m.position.x) < (o.item ? 1.05 : 0.85);
         if (!inZ || !inX) continue;

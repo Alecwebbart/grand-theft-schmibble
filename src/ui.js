@@ -36,18 +36,27 @@ export const ui = {
     void c.offsetWidth; c.classList.add('show'); clearTimeout(cheerT); cheerT = setTimeout(() => c.classList.remove('show'), 3000);
   },
   flash() { const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); },
-  // Hold the start button back until the big moment. Safe to leave open: it unlocks by itself.
+  // The game always arrives wrapped. Before the big moment there's a countdown; after it, the paper rips off by itself every time she opens the game.
   countdown() {
-    const opens = OPENS_AT ? Date.parse(OPENS_AT) : 0; if (new URLSearchParams(location.search).has('early')) return;
-    const parts = [...document.querySelectorAll('#wait b')], wrap = $('#wrap'); let timer, was = false;
+    const early = new URLSearchParams(location.search).has('early'), opens = OPENS_AT && !early ? Date.parse(OPENS_AT) : 0;
+    const parts = [...document.querySelectorAll('#wait b')], wrap = $('#wrap'), body = document.body; let timer, waited = false, left = 0;
     $('#wait .until').textContent = `Don't open until ${new Date(opens).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}!`;
     const tick = () => {
       const s = Math.ceil((opens - Date.now()) / 1000), locked = s > 0;
-      document.body.classList.toggle('locked', locked); $('#wait').hidden = !locked;
-      if (locked) { was = true; wrap.hidden = false; [s / 3600, s / 60 % 60, s % 60].forEach((n, i) => { parts[i].textContent = String(Math.floor(n)).padStart(2, '0'); }); return; }
-      clearInterval(timer); if (was) { wrap.classList.add('open'); setTimeout(() => { wrap.hidden = true; }, 1800); } // the paper comes off
+      body.classList.toggle('locked', locked); $('#wait').hidden = !locked;
+      if (locked) { waited = true; [s / 3600, s / 60 % 60, s % 60].forEach((n, i) => { parts[i].textContent = String(Math.floor(n)).padStart(2, '0'); }); return; }
+      if (body.dataset.screen === 'loading') return; // wait until there's something behind the paper
+      clearInterval(timer);
+      setTimeout(() => { wrap.classList.add('open'); body.classList.remove('wrapped'); setTimeout(() => { wrap.hidden = true; }, 1500); }, waited ? 0 : 1000); // a moment to admire it first
     };
-    timer = setInterval(tick, 250); tick();
+    const present = () => {
+      const y = Array.from({ length: 27 }, (_, i) => [50 + rand(-3.2, 3.2), i * 4 - 2]), edge = y.map(([a, b]) => `${a.toFixed(1)}% ${b}%`); // a fresh ragged tear each time
+      wrap.style.setProperty('--tl', `polygon(0 -2%,${edge.join()},0 102%)`); wrap.style.setProperty('--tr', `polygon(100% -2%,${edge.join()},100% 102%)`);
+      waited = false; wrap.classList.remove('open'); wrap.hidden = false; body.classList.add('wrapped'); clearInterval(timer); timer = setInterval(tick, 250); tick();
+    };
+    present();
+    // Phones keep old tabs alive, so coming back to the title screen after a while counts as opening it again.
+    document.addEventListener('visibilitychange', () => { if (document.hidden) left = Date.now(); else if (left && Date.now() - left > 60000 && wrap.hidden && body.dataset.screen === 'menu' && $('#stash').hidden && $('#tutor').hidden) present(); });
   },
   teach() { $('#tutor').hidden = false; $('#go').focus({ preventScroll: true }); }, // shown once, before the very first run
   over({ m, s, got, best, unlocked }) {
@@ -58,10 +67,11 @@ export const ui = {
   stash(wear) {
     const body = $('#stashBody'); body.replaceChildren();
     for (const cat of ['time', 'dog', 'toy', 'girl', 'notes']) {
-      const k = FROM[cat], sec = el('section'), h = el('h3', '', TITLES[cat]), n = nextFor(cat), toys = cat === 'toy', notes = cat === 'notes', row = el('div', 'opts');
+      const k = FROM[cat], sec = el('section'), h = el('h3', '', TITLES[cat]), n = nextFor(cat, k), toys = cat === 'toy', notes = cat === 'notes', row = el('div', 'opts');
       const p = el('p', 'prog'); if (toys) for (const t of ['ball', 'bone', 'lamb']) p.append(icon(t), el('span', '', '×' + save.items[t])); else if (notes) p.append(el('span', '', `${list(cat).filter(u => has(cat, u)).length} of ${list(cat).length} found`)); else p.append(icon(k), el('span', '', `${save.items[k]} collected` + (n ? `. Next unlock at ${n.at}.` : '. All unlocked!')));
+      if (cat === 'dog' || cat === 'girl') p.append(icon('cash'), el('span', '', '×' + save.items.cash));
       for (const u of list(cat)) {
-        const ok = has(cat, u), b = el('button', 'opt', ok ? u.name : toys || notes ? `${ITEMS[u.item].name}: get ${u.at}` : `${u.at} to unlock`); b.disabled = !ok;
+        const ok = has(cat, u), b = el('button', 'opt', ok ? u.name : u.item ? `${ITEMS[u.item].name}: get ${u.at}` : `${u.at} to unlock`); b.disabled = !ok;
         if (cat !== 'notes' && worn(cat).id === u.id) { b.classList.add('sel'); b.setAttribute('aria-pressed', 'true'); }
         b.onclick = () => { if (cat === 'notes') { $('#noteText').textContent = u.text; $('#noteView').hidden = false; } else { save.on[cat] = u.id; persist(); wear(); this.stash(wear); } };
         row.append(b);

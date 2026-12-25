@@ -4,7 +4,7 @@
 export const NAMES = { girl: 'Bug', dog: 'Ms. Bella Squirrel' };
 
 // The game stays locked, with a countdown on wrapping paper, until this moment. The ending is the time zone (-06:00 is US Central).
-// Adding ?early to the link skips the wait. Set to null for no countdown.
+// Adding ?early to the link skips the wait. Set to null for no countdown. Either way, the paper rips off each time the game is opened.
 export const OPENS_AT = '2026-12-25T08:20:00-06:00';
 
 // Sticky notes. Each one turns up after collecting `at` of its `item`, counted across all runs.
@@ -29,6 +29,7 @@ export const ITEMS = {
   bone: { name: 'Giant bone', unlocks: 'toy' },
   ball: { name: 'Tennis ball', unlocks: 'toy' },
   lamb: { name: 'Lamby', unlocks: 'toy' },
+  cash: { name: 'Cash stacks' },
 };
 
 // What the popsicle twins shout. Every cheer starts with "Go Bug!".
@@ -51,12 +52,14 @@ export const UNLOCKS = {
   ],
   dog: [
     { id: 'classic', name: 'Tan harness', at: 0, harness: '#c39a68', collar: '#12c2b4', spots: '#ffd92e' },
+    { id: 'tank', name: 'Tank & shades', at: 6, item: 'cash', harness: '#17181d', tank: true, shades: true, msg: "Unlocked: Bella's tank & shades" },
     { id: 'shades', name: 'Undercover', at: 3, harness: '#17181d', shades: true },
     { id: 'chain', name: 'Gold chain', at: 8, harness: '#5b2a86', chain: true },
     { id: 'flamingo', name: 'Flamingo boss', at: 15, harness: '#ff5fa2', chain: true, shades: true },
   ],
   girl: [
     { id: 'beach', name: 'Sundress', at: 0, dress: true, top: '#7fa6cf', shorts: '#6f97c2', shoes: '#c9b79c' },
+    { id: 'tank', name: 'Tank & shades', at: 6, item: 'cash', top: '#ffffff', shorts: '#4f79ad', shoes: '#ffffff', tank: true, shades: true, msg: "Unlocked: Bug's tank & shades" },
     { id: 'tennis', name: 'Tennis club', at: 3, top: '#f7f7ef', shorts: '#2f9e6b', shoes: '#ffffff', visor: '#2f9e6b' },
     { id: 'vice', name: 'Vice night', at: 8, top: '#18c5c0', shorts: '#f4f0ea', shoes: '#ff4fa0', shades: true },
     { id: 'gold', name: 'Schmibb heiress', at: 15, top: '#e5b13a', shorts: '#2a2030', shoes: '#e5b13a', shades: true, visor: '#e5b13a' },

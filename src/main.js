@@ -78,12 +78,12 @@ async function boot() {
   ui.init(icons, { play, resume, pause, menu, wear, mute() { save.muted = !save.muted; persist(); setMuted(save.muted); } }); setMuted(save.muted);
 
   const on = {
-    honk: () => sfx.honk(),
+    honk: () => sfx.honk(), siren: () => sfx.siren(),
     schmibb(p) { count++; sfx.schmibb(); puffs.emit(p, 4, { color: ['#a96532', '#ffd27a'], size: 0.1, life: 0.35, jitter: 2.2, alpha: 1, grav: 6 }); },
     item(k, p) {
       got[k] = (got[k] || 0) + 1; const c = ++save.items[k]; persist(); sfx.item(); sfx.cheer();
-      const u = goals(k).find(g => g.at === c), n = goals(k).find(g => g.at > c);
-      if (u) { unlocked.push(u); sfx.unlock(); } ui.cheer(k, u ? u.msg ?? `Unlocked: ${u.name}` : n ? `${c} of ${n.at} to unlock` : `${c} in the collection`, !!u);
+      const won = goals(k).filter(g => g.at === c), u = won[0], n = goals(k).find(g => g.at > c);
+      if (u) { unlocked.push(...won); sfx.unlock(); } ui.cheer(k, won.length > 1 ? 'Unlocked: matching tanks & shades!' : u ? u.msg ?? `Unlocked: ${u.name}` : n ? `${c} of ${n.at} to unlock` : `${c} in the collection`, !!u);
       puffs.emit(p, k === 'vape' ? 26 : 16, k === 'vape' ? { color: ['#ffc4e6', '#c4f3ff', '#e3d0ff'], size: 0.9, life: 1.3, jitter: 1.6, alpha: 0.5, spread: 0.4 } : { color: ['#fff2b0', '#ff7fb6', '#6ff0ea'], size: 0.2, life: 0.6, jitter: 3.4, alpha: 1 });
     },
     hit(o) {
@@ -135,7 +135,7 @@ async function boot() {
   }
   const draw = () => (quality > 0 ? composer.render() : renderer.render(scene, camera));
 
-  course.reset(); course.stop(); ui.screen('menu'); update(0.016); world.warm(draw); draw();
+  course.reset(); course.stop(); ui.screen('menu'); update(0.016); world.warm(draw); course.warm(draw); draw();
   let last = performance.now(), slowFor = 0, manual = false;
   renderer.setAnimationLoop((now) => {
     if (manual) return; const raw = (now - last) / 1000; last = now; const dt = Math.min(0.05, Math.max(0.001, raw));

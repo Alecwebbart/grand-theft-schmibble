@@ -40,6 +40,12 @@ export function makeGirl() {
   hips.add(mesh(sculpt([cap([0, 0.03, 0], [0, 0.13, 0], 0.07, 0.068, K), cap([0, 0.24, 0], [0, 0.33, 0], 0.045, 0.036, K), cap([-0.075, 0.245, 0], [0.075, 0.245, 0], 0.036, 0.036, K)], { res: 34, k: 0.05 }), M.skin));
   separates.add(mesh(sculpt([ell([0, 0.165, 0], [0.093, 0.085, 0.078], '#fff'), ...mirror(s => [cap([s * 0.055, 0.2, 0], [s * 0.056, 0.265, 0], 0.03, 0.022, '#fff')])], { res: 32, k: 0.03 }), top));
 
+  // White ribbed tank top
+  const tank = mesh(sculpt([
+    ell([0, 0.165, 0], [0.097, 0.09, 0.082], '#fff'), cap([0, 0.14, 0], [0, 0.025, 0], 0.079, 0.093, '#fff'),
+    ...mirror(s => [[0.058, 0.22, -0.066], [0.06, 0.27, -0.043], [0.062, 0.29, 0], [0.06, 0.27, 0.043], [0.058, 0.21, 0.064]].slice(1).map((b, i, r) => { const a = i ? r[i - 1] : [0.058, 0.22, -0.066]; return cap([s * a[0], a[1], a[2]], [s * b[0], b[1], b[2]], 0.017, 0.017, '#fff', { k: 0.01 }); })),
+  ], { res: 72, k: 0.03, disp: (x, y, z) => 0.0011 * S(Math.atan2(x, z) * 44) }), std('#f4f4f0', { roughness: 0.85 })); hips.add(tank);
+
   // Tiered sundress. The skirt follows her legs, with a slip inside so it always stays decent.
   dress.add(mesh(sculpt([
     ell([0, 0.165, 0], [0.095, 0.088, 0.08], '#fff'), cap([0, 0.13, 0], [0, 0.03, 0], 0.076, 0.088, '#fff'),
@@ -156,7 +162,7 @@ export function makeGirl() {
     root, hands: arms.map(a => a.hand), head,
     outfit(o) {
       top.color.set(o.top); shorts.color.set(o.shorts); shoes.color.set(o.shoes);
-      dress.visible = !!o.dress; separates.visible = !o.dress; undies.scale.setScalar(o.dress ? 0.8 : 1); socks.forEach(k => { k.visible = !o.dress; }); flats.forEach(k => { k.visible = !!o.dress; });
+      dress.visible = !!o.dress; separates.visible = !o.dress && !o.tank; tank.visible = !!o.tank; undies.scale.setScalar(o.dress ? 0.8 : 1); socks.forEach(k => { k.visible = !o.dress; }); flats.forEach(k => { k.visible = !!o.dress; });
       shades.visible = !!o.shades; visor.visible = !!o.visor; if (o.visor) visorMat.color.set(o.visor);
     },
     update(dt, { pose = 'skid', speed = 0, sway = 0, vy = 0 }) {

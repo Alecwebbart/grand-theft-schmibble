@@ -1,7 +1,7 @@
 // Ms. Bella Squirrel: a big brown pitbull. Faces -Z. Neck like a stack of inner tubes.
 import * as THREE from 'three';
 import { ell, cap, ring, mirror, sculpt, loop, strap, front } from './sculpt.js';
-import { M, mesh, ball, group, std, phys } from './materials.js';
+import { M, mesh, ball, group, std, phys, canvas } from './materials.js';
 import { LOOKS } from './config.js';
 
 const F = LOOKS.fur, D = LOOKS.furDark, W = LOOKS.furWhite, L = F;
@@ -56,6 +56,18 @@ export function makeDog() {
     mesh(strap(field, [0, 0.88, -0.1], [0, 0, 1], 0.1, 0.02), harnessMat),
     mesh(strap(field, [0, nA[1] - nd.y * 0.01, nA[2] - nd.z * 0.01], axis, 0.09, 0.02), harnessMat),
   );
+  // White ribbed tank top: a second skin just over her fur, cut away at the neck, legs and tail. uv.y carries the distance to the cut edge.
+  const tankGeo = torso.clone(), tp = tankGeo.attributes.position, tn = tankGeo.attributes.normal, uv = new Float32Array(tp.count * 2);
+  for (let i = 0; i < tp.count; i++) {
+    const x = tp.getX(i), y = tp.getY(i), z = tp.getZ(i), t = (y - nA[1]) * nd.y + (z - nA[2]) * nd.z;
+    const edge = Math.min(0.1 - t, 0.44 - z, Math.hypot(Math.abs(x) - 0.27, y - 0.66, z + 0.42) - 0.17);
+    uv[i * 2] = Math.abs(Math.atan2(x, y - 0.88)) * 5; uv[i * 2 + 1] = THREE.MathUtils.clamp(0.5 + edge * 2, 0.01, 0.99);
+    tp.setXYZ(i, x + tn.getX(i) * 0.012, y + tn.getY(i) * 0.012, z + tn.getZ(i) * 0.012);
+  }
+  tankGeo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  const rib = canvas(32, 256, (g, w, h) => { const q = g.createLinearGradient(0, 0, w, 0); q.addColorStop(0, '#c9cac6'); q.addColorStop(0.5, '#ffffff'); q.addColorStop(1, '#c9cac6'); g.fillStyle = q; g.fillRect(0, 0, w, h / 2); g.fillStyle = '#f4f4f0'; g.fillRect(0, h / 2 - 14, w, 14); });
+  rib.wrapT = THREE.ClampToEdgeWrapping; rib.colorSpace = THREE.SRGBColorSpace;
+  const tank = mesh(tankGeo, std('#f4f4f0', { map: rib, alphaTest: 0.5, roughness: 0.85 })); tg.add(tank);
   const top = (z) => { let y = 1.8; while (field(0, y, z) > 0.004) y -= 0.006; return y; };
   const handle = new THREE.CatmullRomCurve3([[-0.25, 0.015], [-0.18, 0.04], [-0.08, 0.04]].map(([z, u]) => new THREE.Vector3(0, top(z) + u, z)));
   const hm = mesh(new THREE.TubeGeometry(handle, 12, 0.035, 8), harnessMat); hm.scale.x = 1.7; tg.add(hm);
@@ -212,7 +224,7 @@ export function makeDog() {
   return {
     root, clip, head, mouth,
     carry(id) { mouth.children.forEach(c => { c.visible = c.name === id; }); tongue.visible = !id || id === 'none'; },
-    outfit(o) { harnessMat.color.set(o.harness); collarMat.color.set(o.collar || o.harness); dots.visible = !!o.spots; if (o.spots) dotMat.color.set(o.spots); shades.visible = !!o.shades; chain.visible = !!o.chain; },
+    outfit(o) { harnessMat.color.set(o.harness); collarMat.color.set(o.collar || o.harness); dots.visible = !!o.spots; if (o.spots) dotMat.color.set(o.spots); shades.visible = !!o.shades; chain.visible = !!o.chain; tank.visible = !!o.tank; },
     update(dt, { speed = 0, sliding = false, air = false, vy = 0, turn = 0, sit = false }) {
       st.t += dt * (speed > 0.5 ? 4 + speed * 0.62 : 2.2);
       st.slide = damp(st.slide, sliding ? 1 : 0, 22, dt);

@@ -7,11 +7,11 @@ import { M, mesh, box, cyl, ball, group, bake, std, phys, canvas, grainBump } fr
 
 const PI = Math.PI, V = (x, y) => new THREE.Vector2(x, y), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const rbox = (w, h, d, r, mat, x, y, z, rx, ry, rz) => mesh(new RoundedBoxGeometry(w, h, d, 3, r), mat, x, y, z, rx, ry, rz);
+export const rbox = (w, h, d, r, mat, x, y, z, rx, ry, rz) => mesh(new RoundedBoxGeometry(w, h, d, 3, r), mat, x, y, z, rx, ry, rz);
 const lathe = (pts, mat, y = 0, seg = 28) => { const m = mesh(new THREE.LatheGeometry(pts.map(p => V(...p)), seg), mat, 0, y, 0); return m; };
 const at = (o, x, y, z, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; return o; };
-const label = (w, h, draw) => new THREE.MeshStandardMaterial({ map: canvas(w, h, draw, false), roughness: 0.7 });
-const text = (g, s, x, y, size, color, font = 'Anton') => { g.fillStyle = color; g.font = `${size}px ${font}, Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y); };
+export const label = (w, h, draw) => new THREE.MeshStandardMaterial({ map: canvas(w, h, draw, false), roughness: 0.7 });
+export const text = (g, s, x, y, size, color, font = 'Anton') => { g.fillStyle = color; g.font = `${size}px ${font}, Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y); };
 
 /* ---------- pickups ---------- */
 export function schmibbGeometry() {
@@ -99,14 +99,20 @@ function lamb() { // floppy fleece lamb, lying on its tummy, facing +Z
   }
   return g;
 }
-export const PICKUP_SCALE = { bone: 1.75, ball: 1.55, lamb: 1.5 };
-export const makePickups = () => Object.fromEntries(Object.entries({ coffee, pasta, slider, vape, bone, ball: tennisBall, lamb }).map(([k, f]) => [k, bake(f())]));
+function cash() { // three banded stacks of play money
+  const face = label(256, 128, (g) => { g.fillStyle = '#3d9444'; g.fillRect(0, 0, 256, 128); g.strokeStyle = '#0f3d1c'; g.lineWidth = 9; g.strokeRect(10, 10, 236, 108); g.beginPath(); g.arc(128, 64, 38, 0, 7); g.fillStyle = '#a5d39b'; g.fill(); g.stroke(); text(g, '$', 128, 68, 62, '#0f3d1c'); });
+  const edge = label(64, 64, (g) => { g.fillStyle = '#4fa552'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#1f6a30'; for (let i = 0; i < 64; i += 7) g.fillRect(0, i, 64, 2.5); }), band = std('#fff6e4');
+  const one = () => group(box(0.56, 0.13, 0.27, edge, 0, 0, 0), mesh(new THREE.PlaneGeometry(0.56, 0.27), face, 0, 0.067, 0, -PI / 2), mesh(new THREE.PlaneGeometry(0.56, 0.27), face, 0, -0.067, 0, PI / 2), box(0.1, 0.142, 0.28, band, 0.17, 0, 0), box(0.1, 0.142, 0.28, band, -0.17, 0, 0));
+  return group(at(one(), 0, -0.15, 0, 0.1), at(one(), 0.02, -0.01, 0.01, -0.22), at(one(), -0.01, 0.13, 0, 0.3));
+}
+export const PICKUP_SCALE = { cash: 1.5, bone: 1.75, ball: 1.55, lamb: 1.5 };
+export const makePickups = () => Object.fromEntries(Object.entries({ coffee, pasta, slider, vape, bone, ball: tennisBall, lamb, cash }).map(([k, f]) => [k, bake(f())]));
 
 /* ---------- people & pups ---------- */
-export function makePerson({ skin = '#c98d63', shirt = '#fff', pants = '#444', hair = '#2c1c14', hat, bag, long = false, shorts = true }) {
+export function makePerson({ skin = '#c98d63', shirt = '#fff', pants = '#444', hair = '#2c1c14', hat, bag, long = false, shorts = true, shoes = '#f2f2f2', paint = null, extra = [] }) {
   const g = new THREE.Group(), mat = M.clay;
   const body = [
-    mesh(sculpt([cap([0, 0.9, 0], [0, 1.28, 0], 0.16, 0.18, shirt), cap([-0.17, 1.36, 0], [0.17, 1.36, 0], 0.08, 0.08, shirt), cap([0, 1.4, 0], [0, 1.52, 0], 0.065, 0.06, skin), ell([0, 0.86, 0], [0.175, 0.13, 0.14], pants)], { res: 34 }), mat),
+    mesh(sculpt([cap([0, 0.9, 0], [0, 1.28, 0], 0.16, 0.18, shirt), cap([-0.17, 1.36, 0], [0.17, 1.36, 0], 0.08, 0.08, shirt), cap([0, 1.4, 0], [0, 1.52, 0], 0.065, 0.06, skin), ell([0, 0.86, 0], [0.175, 0.13, 0.14], pants)], { res: paint ? 60 : 34, paint }), mat),
     mesh(sculpt([
       ell([0, 1.68, 0], [0.145, 0.175, 0.155], skin), ell([0, 1.66, -0.16], [0.025, 0.035, 0.03], skin, { k: 0.03 }), ell([0, 1.75, 0.035], [0.16, 0.14, 0.15], hair, { k: 0.015 }),
       ...(long ? [cap([0, 1.7, 0.1], [0, 1.42, 0.11], 0.12, 0.09, hair)] : []),
@@ -115,10 +121,10 @@ export function makePerson({ skin = '#c98d63', shirt = '#fff', pants = '#444', h
   ];
   if (hat) body.push(cyl(0.155, 0.17, 0.12, std(hat), 0, 1.86, 0.01), cyl(0.25, 0.26, 0.02, std(hat), 0, 1.8, -0.03));
   if (bag) body.push(rbox(0.14, 0.32, 0.42, 0.04, std('#7a4b2a'), 0.27, 0.92, 0.02), box(0.05, 0.75, 0.03, std('#5a351c'), 0.02, 1.2, -0.19, 0.05, 0, 0.6), box(0.12, 0.02, 0.2, M.white, 0.27, 1.09, -0.02, 0.3));
-  g.add(bake(group(body)));
+  body.push(...extra); g.add(bake(group(body)));
   const legs = [1, -1].map(s => {
     const l = new THREE.Group(); l.position.set(s * 0.09, 0.85, 0);
-    l.add(mesh(sculpt([cap([0, 0, 0], [0, -0.32, 0], 0.095, 0.085, pants), cap([0, -0.3, 0], [0, -0.74, 0], shorts ? 0.055 : 0.075, 0.05, shorts ? skin : pants, { k: 0.02 }), ell([0, -0.8, -0.05], [0.06, 0.05, 0.12], '#f2f2f2', { k: 0.02 })], { res: 32, k: 0.03 }), mat)); g.add(l); return l;
+    l.add(mesh(sculpt([cap([0, 0, 0], [0, -0.32, 0], 0.095, 0.085, pants), cap([0, -0.3, 0], [0, -0.74, 0], shorts ? 0.055 : 0.075, 0.05, shorts ? skin : pants, { k: 0.02 }), ell([0, -0.8, -0.05], [0.06, 0.05, 0.12], shoes, { k: 0.02 })], { res: 32, k: 0.03 }), mat)); g.add(l); return l;
   });
   const arms = [1, -1].map(s => {
     const a = new THREE.Group(); a.position.set(s * 0.23, 1.36, 0); a.rotation.z = s * 0.12;

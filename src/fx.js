@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+export const clock = { t: { value: 0 }, h: { value: 800 } }; // time, and screen height in pixels, shared by the glow and fire shaders
 export function makePuffs(scene, N = 160) {
   const pos = new Float32Array(N * 3), col = new Float32Array(N * 4), size = new Float32Array(N), P = Array.from({ length: N }, () => ({ life: 0 }));
   const g = new THREE.BufferGeometry();
@@ -32,7 +33,7 @@ export function makeHalos(scene, N) {
   const pos = new Float32Array(N * 3), kind = new Float32Array(N), g = new THREE.BufferGeometry(); let n = 0;
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('kind', new THREE.BufferAttribute(kind, 1));
   const m = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, h: { value: 800 } },
+    transparent: true, depthWrite: false, uniforms: { t: clock.t, h: clock.h },
     vertexShader: `attribute float kind; uniform float t,h; varying float k,p,f; void main(){
       k=kind; p=.5+.5*sin(t*5.); vec4 q=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*q;
       f=smoothstep(110.,50.,-q.z); gl_PointSize=mix(.85+.08*p,2.9+.6*p,k)*projectionMatrix[1][1]*h*.5/max(1.,-q.z); }`,
