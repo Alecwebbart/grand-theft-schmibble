@@ -112,6 +112,9 @@ let munch = 0, munchT = 0;
 export const sfx = new Proxy({
   schmibb() { const n = performance.now(); munch = n - munchT < 500 ? Math.min(munch + 1, 14) : 0; munchT = n; const s = [0, 2, 3, 5, 7, 9, 10]; blip({ f: hz(74 + s[munch % 7] + 12 * Math.floor(munch / 7)), len: 0.08, vol: 0.1, type: pulse25 }); hiss({ len: 0.04, vol: 0.12, type: 'bandpass', f: 1500, q: 1 }); },
   item() { [74, 77, 81, 84, 89].forEach((n, i) => blip({ t: ctx.currentTime + i * 0.055, f: hz(n), len: 0.2, vol: 0.13, type: pulse25 })); },
+  cheer() { // two tiny voices babbling in harmony
+    [0, 4, 7, 5, 9, 7, 12].forEach((n, i) => { const t = ctx.currentTime + 0.22 + i * 0.095; for (const [v, d] of [[0, 0], [4, 0.012]]) blip({ t: t + d, f: hz(77 + n + v), to: hz(75 + n + v + (i % 2) * 4), len: 0.075, vol: 0.055, type: pulse25, cut: 2600, q: 4 }); });
+  },
   unlock() { [62, 69, 74, 77, 81, 86].forEach((n, i) => blip({ t: ctx.currentTime + 0.2 + i * 0.08, f: hz(n), len: 0.5, vol: 0.12, type: pulse12 })); },
   jump() { blip({ f: 220, to: 620, len: 0.2, vol: 0.1, type: 'triangle' }); hiss({ len: 0.22, vol: 0.07, type: 'bandpass', f: 700, to: 2200 }); },
   slide() { hiss({ len: 0.42, vol: 0.16, type: 'bandpass', f: 1800, to: 420, q: 1.2 }); },

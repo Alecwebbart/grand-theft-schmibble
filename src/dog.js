@@ -104,6 +104,7 @@ export function makeDog() {
     cap([0, 0, 0.1], [0.05, -0.02, -0.08], 0.05, 0.05, '#e8697d', { k: 0.05 }),
     cap([0.05, -0.02, -0.08], [0.09, -0.17, -0.06], 0.05, 0.045, '#ef7d8e'),
   ], { res: 26, k: 0.04 }), M.gloss)); tongue.scale.set(1, 1, 0.8); head.add(tongue);
+  const mouth = new THREE.Group(); mouth.position.set(0, -0.1, -0.5); head.add(mouth); // carried toys hang here
   const shades = new THREE.Group();
   for (const s of [1, -1]) { const l = ball(0.085, M.glass, s * 0.1, 0.11, -0.36, 1, 0.75, 0.3); l.rotation.y = -s * 0.25; shades.add(l); }
   const bridge = ball(0.03, M.black, 0, 0.125, -0.38, 1.8, 0.4, 0.5); shades.add(bridge); head.add(shades);
@@ -148,7 +149,8 @@ export function makeDog() {
 
   const st = { slide: 0, air: 0, sit: 0, yaw: 0, t: 0 };
   return {
-    root, clip, head,
+    root, clip, head, mouth,
+    carry(id) { mouth.children.forEach(c => { c.visible = c.name === id; }); tongue.visible = !id || id === 'none'; },
     outfit(o) { harnessMat.color.set(o.harness); shades.visible = !!o.shades; chain.visible = !!o.chain; },
     update(dt, { speed = 0, sliding = false, air = false, vy = 0, turn = 0, sit = false }) {
       st.t += dt * (speed > 0.5 ? 4 + speed * 0.62 : 2.2);

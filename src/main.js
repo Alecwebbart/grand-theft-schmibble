@@ -19,7 +19,7 @@ const canvas = document.querySelector('#game');
 async function boot() {
   await Promise.race([Promise.all([document.fonts.load('40px Anton'), document.fonts.load('600 20px "Barlow Condensed"')]), new Promise(r => setTimeout(r, 2500))]);
   await nextFrame();
-  const [{ createWorld }, { makeDog }, { makeGirl, makeLeash }, { createCourse }, { makePuffs }, { schmibbGeometry }, { M, mesh }] = await Promise.all([import('./world.js'), import('./dog.js'), import('./girl.js'), import('./course.js'), import('./fx.js'), import('./props.js'), import('./materials.js')]);
+  const [{ createWorld }, { makeDog }, { makeGirl, makeLeash }, { createCourse }, { makePuffs }, { schmibbGeometry }, { M, mesh }, { makeTwins }] = await Promise.all([import('./world.js'), import('./dog.js'), import('./girl.js'), import('./course.js'), import('./fx.js'), import('./props.js'), import('./materials.js'), import('./twins.js')]);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.NeutralToneMapping;
@@ -31,10 +31,10 @@ async function boot() {
   composer.addPass(new RenderPass(scene, camera)); const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.2, 0.5, 1.0); composer.addPass(bloom); composer.addPass(new OutputPass());
 
   // Snapshot each 3D pickup so the menus use the real models as icons.
-  function snapshot(obj) {
-    const r = 128, rt = new THREE.WebGLRenderTarget(r, r, { samples: 4, colorSpace: THREE.SRGBColorSpace }), s = new THREE.Scene(), c = new THREE.PerspectiveCamera(30, 1, 0.1, 10);
-    s.environment = scene.environment; const l = new THREE.DirectionalLight('#fff', 3); l.position.set(1, 2, 3); s.add(l, new THREE.AmbientLight('#fff', 0.7), obj);
-    const b = new THREE.Box3().setFromObject(obj), ctr = b.getCenter(new THREE.Vector3()), size = b.getSize(new THREE.Vector3()).length(); c.position.copy(ctr).add(new THREE.Vector3(0.25, 0.55, 1).normalize().multiplyScalar(size * 1.75)); c.lookAt(ctr);
+  function snapshot(obj, r = 128, view = [0.25, 0.55, 1], zoom = 1.75) {
+    const rt = new THREE.WebGLRenderTarget(r, r, { samples: 4, colorSpace: THREE.SRGBColorSpace }), s = new THREE.Scene(), c = new THREE.PerspectiveCamera(30, 1, 0.1, 10);
+    s.environment = scene.environment; const l = new THREE.DirectionalLight('#fff', 2); l.position.set(1, 2, 3); s.add(l, new THREE.AmbientLight('#fff', 0.4), obj);
+    const b = new THREE.Box3().setFromObject(obj), ctr = b.getCenter(new THREE.Vector3()), size = b.getSize(new THREE.Vector3()).length(); c.position.copy(ctr).add(new THREE.Vector3(...view).normalize().multiplyScalar(size * zoom)); c.lookAt(ctr);
     renderer.setClearColor(0, 0); renderer.setRenderTarget(rt); renderer.render(s, c); const px = new Uint8Array(r * r * 4); renderer.readRenderTargetPixels(rt, 0, 0, r, r, px); renderer.setRenderTarget(null); rt.dispose();
     const cv = document.createElement('canvas'); cv.width = cv.height = r; const g = cv.getContext('2d'), im = g.createImageData(r, r); for (let y = 0; y < r; y++) im.data.set(px.subarray((r - 1 - y) * r * 4, (r - y) * r * 4), y * r * 4); g.putImageData(im, 0, 0); return cv.toDataURL();
   }
@@ -43,9 +43,11 @@ async function boot() {
   const trail = [], G = (2 * T.jumpHeight) / (T.jumpTime / 2) ** 2, V0 = G * T.jumpTime / 2; // jump arc
   const girlP = { x: 0, y: 0, vx: 0 }, camP = new THREE.Vector3(2.7, 1.5, -4.4), camL = new THREE.Vector3(0, 1, 0), va = new THREE.Vector3(), vb = new THREE.Vector3(), tmp = new THREE.Vector3();
 
-  function wear() { const t = worn('time').id; if (t !== theme) world.setTheme(theme = t); dog.outfit(worn('dog')); girl.outfit(worn('girl')); }
+  function wear() { const t = worn('time').id; if (t !== theme) world.setTheme(theme = t); dog.outfit(worn('dog')); girl.outfit(worn('girl')); dog.carry(worn('toy').id); }
+  for (const [id, size, y, turn] of [['ball', 0.62, 0, 0], ['bone', 0.95, 0, 0], ['lamb', 0.72, -0.07, Math.PI / 2]]) { const t = course.pickups[id].clone(); t.name = id; t.scale.setScalar(size); t.position.y = y; t.rotation.y = turn; dog.mouth.add(t); }
   wear();
   const icons = Object.fromEntries(Object.entries(course.pickups).map(([k, o]) => [k, snapshot(o.clone())])); const one = mesh(schmibbGeometry(), M.gloss); icons.schmibb = snapshot(one);
+  document.querySelector('#cheer .shut').src = snapshot(makeTwins(false), 448, [-0.12, 0.05, 1], 1.58); document.querySelector('#cheer .open').src = snapshot(makeTwins(true), 448, [-0.12, 0.05, 1], 1.58);
 
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
@@ -78,9 +80,9 @@ async function boot() {
     honk: () => sfx.honk(),
     schmibb(p) { count++; sfx.schmibb(); puffs.emit(p, 4, { color: ['#a96532', '#ffd27a'], size: 0.1, life: 0.35, jitter: 2.2, alpha: 1, grav: 6 }); },
     item(k, p) {
-      const cat = ITEMS[k].unlocks, before = list(cat).filter(u => has(cat, u)).length; got[k] = (got[k] || 0) + 1; save.items[k]++; persist(); sfx.item();
-      const now = list(cat).filter(u => has(cat, u)), n = nextFor(cat);
-      if (now.length > before) { const u = now[now.length - 1]; unlocked.push(u); sfx.unlock(); ui.toast(k, 'Unlocked!', u.name); } else ui.toast(k, ITEMS[k].name, n ? `${save.items[k]} of ${n.at} to next unlock` : `${save.items[k]} in the stash`);
+      const cat = ITEMS[k].unlocks, before = list(cat).filter(u => has(cat, u)); got[k] = (got[k] || 0) + 1; save.items[k]++; persist(); sfx.item(); sfx.cheer();
+      const u = list(cat).find(q => has(cat, q) && !before.includes(q)), n = nextFor(cat, k);
+      if (u) { unlocked.push(u); sfx.unlock(); } ui.cheer(k, u ? `Unlocked: ${u.name}` : n ? `${save.items[k]} of ${n.at} to unlock` : `${save.items[k]} in the stash`, !!u);
       puffs.emit(p, k === 'vape' ? 26 : 16, k === 'vape' ? { color: ['#ffc4e6', '#c4f3ff', '#e3d0ff'], size: 0.9, life: 1.3, jitter: 1.6, alpha: 0.5, spread: 0.4 } : { color: ['#fff2b0', '#ff7fb6', '#6ff0ea'], size: 0.2, life: 0.6, jitter: 3.4, alpha: 1 });
     },
     hit(o) {

@@ -13,7 +13,7 @@ A 3D endless runner for phones, built with three.js. Ms. Bella Squirrel has bolt
 | Slide | Swipe down | S or down arrow |
 | Pause | Pause button | P or Esc |
 
-You get three hearts. Schmibbs are the main pickup. Coffee, pasta, chicken parm sliders and vape cartridges add up across runs and unlock times of day, dog looks, girl looks and notes.
+You get three hearts. Schmibbs are the main pickup. Coffee, pasta, chicken parm sliders and vape cartridges add up across runs and unlock times of day, dog looks, girl looks and notes. Tennis balls, giant bones and lambs unlock toys for Ms. Bella Squirrel to carry. The popsicle twins cheer for every special pickup.
 
 ## Run it
 
@@ -31,6 +31,7 @@ npm run dev
 | `src/config.js` | Names, notes, colours, unlock goals, difficulty |
 | `src/dog.js`, `src/girl.js` | The characters and how they move |
 | `src/props.js` | Pickups, obstacles, neighbours, cars, houses |
+| `src/twins.js` | The popsicle twins |
 | `src/course.js` | What spawns, and collisions |
 | `src/world.js` | Street, sky and lighting themes |
 | `src/audio.js` | The original soundtrack and sound effects |

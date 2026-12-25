@@ -1,7 +1,7 @@
 // Decides what's coming down the street, and always leaves a way through.
 import * as THREE from 'three';
-import { TUNING as T } from './config.js';
-import { makeObstacles, makePeople, makePups, makePickups, schmibbGeometry, pick } from './props.js';
+import { TUNING as T, ITEMS } from './config.js';
+import { makeObstacles, makePeople, makePups, makePickups, schmibbGeometry, pick, PICKUP_SCALE } from './props.js';
 import { makeLeash } from './girl.js';
 import { M } from './materials.js';
 
@@ -50,8 +50,8 @@ export function createCourse(scene) {
     }
     // Schmibbs lead the way through; treats turn up now and then.
     const near = open.filter(l => Math.abs(l - lastLane) <= 1), lane = pick(near.length ? near : open); lastLane = lane; sinceItem++;
-    if (sinceItem > 5 && chance(0.4)) {
-      sinceItem = 0; if (!bag.length) bag = shuffle(['coffee', 'pasta', 'slider', 'vape']);
+    if (sinceItem > 3 && chance(0.42)) {
+      sinceItem = 0; if (!bag.length) bag = shuffle(Object.keys(ITEMS));
       const key = bag.pop(); put(key, () => pickups[key].clone(), { lane, at: at + gap * 0.5, item: key, d: 0.6 });
     } else if (chance(0.82)) { const h = gap * 0.36; trail(lane, at - h, at + h, lane === arcLane ? at : undefined); }
   }
@@ -71,7 +71,7 @@ export function createCourse(scene) {
           const [p, d, s] = o.leash; o.m.visible = p.visible && d.visible; va.set(p.position.x + s * 0.28, 0.86, p.position.z - 0.02); vb.set(d.position.x, 0.52, d.position.z + 0.2); o.m.span(va, vb, 0, 0.16); continue;
         }
         o.m.position.z = z; o.m.userData.walk?.(time * o.walk + o.at);
-        if (o.item) { o.m.position.y = 0.72 + Math.sin(time * 3.5) * 0.1; o.m.rotation.y = time * 2.4; o.m.scale.setScalar(1.35); }
+        if (o.item) { o.m.position.y = 0.72 + Math.sin(time * 3.5) * 0.1; o.m.rotation.y = time * 2.4; o.m.scale.setScalar(PICKUP_SCALE[o.item] ?? 1.35); }
         if (!me) continue;
         if (o.car && !o.honk && z > -34 && Math.abs(me.x - o.m.position.x) < 1) { o.honk = true; on.honk(); }
         if (o.hit) continue;

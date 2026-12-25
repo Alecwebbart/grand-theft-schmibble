@@ -1,10 +1,11 @@
-import { ITEMS, NAMES, TUNING } from './config.js';
+import { ITEMS, NAMES, TUNING, CHEERS } from './config.js';
 import { save, persist, list, has, nextFor, worn, FROM } from './save.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
-const TITLES = { time: 'Time of day', dog: NAMES.dog, girl: NAMES.girl, notes: 'Love notes' };
-let icons = {}, toastT = 0;
+const TITLES = { time: 'Time of day', dog: NAMES.dog, girl: NAMES.girl, notes: 'Love notes', toy: 'Toy box' };
+let icons = {}, cheerT = 0, lastCheer = -1, lastSpot = '';
+const rand = (a, b) => a + Math.random() * (b - a);
 const icon = (k) => { const i = el('img', 'icon'); i.src = icons[k]; i.alt = ITEMS[k]?.name ?? 'Schmibbs'; return i; };
 
 export const ui = {
@@ -23,7 +24,16 @@ export const ui = {
     $('#dist').textContent = m.toLocaleString() + ' m'; $('#count').textContent = s;
     const H = $('#hearts'); if (+H.dataset.n !== hearts) { H.dataset.n = hearts; H.setAttribute('aria-label', `${hearts} hearts left`); H.replaceChildren(...Array.from({ length: TUNING.hearts }, (_, i) => el('i', i < hearts ? 'on' : 'off'))); }
   },
-  toast(k, title, sub) { const t = $('#toast'); t.replaceChildren(icon(k), el('b', '', title), el('span', '', sub)); t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1900); },
+  // The popsicle twins lean in from a random edge, at a random tilt, clear of the middle of the road.
+  cheer(k, sub, unlocked) {
+    const spots = ['left', 'right', 'top', 'bottomleft', 'bottomright'].filter(s => s !== lastSpot), spot = lastSpot = spots[Math.floor(Math.random() * spots.length)];
+    let i; do i = Math.floor(Math.random() * CHEERS.length); while (i === lastCheer); lastCheer = i;
+    const [y, tilt] = { left: [rand(10, 17), rand(18, 58)], right: [rand(10, 17), -rand(18, 58)], top: [0, rand(152, 208)], bottomleft: [0, rand(4, 30)], bottomright: [0, -rand(4, 30)] }[spot];
+    const c = $('#cheer'), note = el('small'); note.append(icon(k), el('span', '', sub)); if (unlocked) note.className = 'new';
+    c.className = spot; c.style.setProperty('--y', y + '%'); c.style.setProperty('--tilt', tilt + 'deg');
+    $('#cheer .say').replaceChildren(el('b', '', `Go ${NAMES.girl}!`), el('span', '', CHEERS[i]), note);
+    void c.offsetWidth; c.classList.add('show'); clearTimeout(cheerT); cheerT = setTimeout(() => c.classList.remove('show'), 3000);
+  },
   flash() { const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); },
   hint(on) { $('#hint').classList.toggle('show', on); },
   over({ m, s, got, best, unlocked }) {
@@ -33,11 +43,11 @@ export const ui = {
   },
   stash(wear) {
     const body = $('#stashBody'); body.replaceChildren();
-    for (const cat of ['time', 'dog', 'girl', 'notes']) {
-      const k = FROM[cat], sec = el('section'), h = el('h3', '', TITLES[cat]), n = nextFor(cat), row = el('div', 'opts');
-      const p = el('p', 'prog'); p.append(icon(k), el('span', '', `${save.items[k]} collected` + (n ? `. Next unlock at ${n.at}.` : '. All unlocked!')));
+    for (const cat of ['time', 'dog', 'toy', 'girl', 'notes']) {
+      const k = FROM[cat], sec = el('section'), h = el('h3', '', TITLES[cat]), n = nextFor(cat), toys = cat === 'toy', row = el('div', 'opts');
+      const p = el('p', 'prog'); if (toys) for (const t of ['ball', 'bone', 'lamb']) p.append(icon(t), el('span', '', '×' + save.items[t])); else p.append(icon(k), el('span', '', `${save.items[k]} collected` + (n ? `. Next unlock at ${n.at}.` : '. All unlocked!')));
       for (const u of list(cat)) {
-        const ok = has(cat, u), b = el('button', 'opt', ok ? u.name : `${u.at} to unlock`); b.disabled = !ok;
+        const ok = has(cat, u), b = el('button', 'opt', ok ? u.name : toys ? `${u.name}: get ${u.at}` : `${u.at} to unlock`); b.disabled = !ok;
         if (cat !== 'notes' && worn(cat).id === u.id) { b.classList.add('sel'); b.setAttribute('aria-pressed', 'true'); }
         b.onclick = () => { if (cat === 'notes') { $('#noteText').textContent = u.text; $('#noteView').hidden = false; } else { save.on[cat] = u.id; persist(); wear(); this.stash(wear); } };
         row.append(b);

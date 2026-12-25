@@ -23,9 +23,24 @@ export const ITEMS = {
   pasta: { name: 'Pasta', unlocks: 'dog' },
   slider: { name: 'Chicken parm sliders', unlocks: 'girl' },
   vape: { name: 'Vape cartridges', unlocks: 'notes' },
+  bone: { name: 'Giant bone', unlocks: 'toy' },
+  ball: { name: 'Tennis ball', unlocks: 'toy' },
+  lamb: { name: 'Lamby', unlocks: 'toy' },
 };
 
+// What the popsicle twins shout. Every cheer starts with "Go Bug!".
+export const CHEERS = [
+  'Wow, great job!', 'Look at you go!', "You're a superstar!", 'Hold on tight!', 'So fast! So brave!', 'That was amazing!',
+  "We're your biggest fans!", 'Nice grab!', 'You two are the best!', 'Keep it up!', "Nobody's cooler than you!", 'Double thumbs up!',
+];
+
 export const UNLOCKS = {
+  toy: [
+    { id: 'none', name: 'Nothing', at: 0, item: 'ball' },
+    { id: 'ball', name: 'Tennis ball', at: 3, item: 'ball' },
+    { id: 'bone', name: 'Giant bone', at: 3, item: 'bone' },
+    { id: 'lamb', name: 'Lamby', at: 3, item: 'lamb' },
+  ],
   time: [
     { id: 'day', name: 'Beach day', at: 0 },
     { id: 'sunset', name: 'Pink sunset', at: 3 },

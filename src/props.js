@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { ell, cap, mirror, sculpt } from './sculpt.js';
-import { M, mesh, box, cyl, ball, group, bake, std, phys, canvas } from './materials.js';
+import { M, mesh, box, cyl, ball, group, bake, std, phys, canvas, grainBump } from './materials.js';
 
 const PI = Math.PI, V = (x, y) => new THREE.Vector2(x, y), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -65,7 +65,41 @@ function vape() {
   for (let i = 0; i < 4; i++) g.add(mesh(new THREE.TorusGeometry(0.073, 0.007, 6, 20), M.chrome, 0, -0.22 - i * 0.018, 0, PI / 2));
   const o = group(g); g.rotation.z = -0.4; return o;
 }
-export const makePickups = () => Object.fromEntries(Object.entries({ coffee, pasta, slider, vape }).map(([k, f]) => [k, bake(f())]));
+/* ---------- dog toys ---------- */
+function bone() {
+  const c = '#f3e3c0', t = '#dcc08c';
+  return group(mesh(sculpt([
+    cap([-0.34, 0, 0], [0.34, 0, 0], 0.105, 0.105, c),
+    ...mirror(s => [ell([s * 0.42, 0.115, 0], [0.15, 0.14, 0.125], c), ell([s * 0.42, -0.115, 0], [0.15, 0.14, 0.125], c)]),
+  ], { res: 54, k: 0.07, disp: (x, y, z) => 0.004 * Math.sin(x * 40 + y * 25) * Math.sin(z * 50), paint: (x, y, z, col) => col.lerp(new THREE.Color(t), 0.35 + 0.3 * Math.sin(x * 9 + y * 14)) }), M.gloss));
+}
+function tennisBall() {
+  const r = 0.3, felt = std('#d3ee2f', { roughness: 1, bumpMap: grainBump, bumpScale: 3 }), pts = [];
+  for (let i = 0; i < 90; i++) { const t = i / 90 * PI * 2; pts.push(V3(0.72 * Math.cos(t) + 0.28 * Math.cos(3 * t), 0.72 * Math.sin(t) - 0.28 * Math.sin(3 * t), 2 * Math.sqrt(0.72 * 0.28) * Math.sin(2 * t)).multiplyScalar(r)); }
+  return group(mesh(new THREE.SphereGeometry(r, 36, 24), felt), mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 140, 0.017, 6, true), M.white));
+}
+function lamb() { // floppy fleece lamb, lying on its tummy, facing +Z
+  const W = '#e6d9ba', P = '#e9e5da', R = '#dd1f2b', T = '#eec398';
+  const curl = (x, y, z) => 0.011 * Math.sin(x * 52 + Math.sin(z * 31)) * Math.sin(y * 50) * Math.sin(z * 48);
+  const red = std(R, { roughness: 0.7 }), pale = std(P), tan = std(T);
+  const g = group(
+    mesh(sculpt([
+      ell([0, 0, -0.12], [0.17, 0.145, 0.34], W), ell([0, 0.16, 0.24], [0.185, 0.175, 0.175], W), ell([0, 0.27, 0.22], [0.13, 0.1, 0.12], W),
+      ...mirror(s => [cap([s * 0.13, -0.05, 0.1], [s * 0.19, -0.09, 0.36], 0.075, 0.07, W), cap([s * 0.1, -0.05, -0.36], [s * 0.15, -0.08, -0.58], 0.08, 0.07, W)]),
+      ell([0, 0.12, -0.46], [0.045, 0.05, 0.08], W),
+    ], { res: 68, k: 0.05, disp: curl }), M.clay),
+    mesh(sculpt([ell([0, 0.13, 0.37], [0.125, 0.105, 0.13], P), ell([0, 0.2, 0.31], [0.1, 0.09, 0.1], P)], { res: 32 }), M.clay),
+    ball(0.055, red, 0, 0.055, 0.448, 1, 0.42, 0.7), box(0.007, 0.05, 0.01, M.rubber, 0, 0.125, 0.499, -0.1),
+  );
+  for (const s of [1, -1]) {
+    g.add(ball(0.05, M.rubber, s * 0.088, 0.225, 0.4, 0.42, 1, 0.42), ball(0.088, red, s * 0.2, -0.09, 0.43, 0.95, 0.85, 1.25), ball(0.078, pale, s * 0.155, -0.08, -0.62, 0.95, 0.85, 1.15));
+    const ear = ball(0.1, tan, s * 0.225, 0.13, 0.22, 0.32, 1.35, 0.75); ear.rotation.z = s * 0.45; g.add(ear);
+    g.children.at(-4).rotation.z = s * 0.45;
+  }
+  return g;
+}
+export const PICKUP_SCALE = { bone: 1.75, ball: 1.55, lamb: 1.5 };
+export const makePickups = () => Object.fromEntries(Object.entries({ coffee, pasta, slider, vape, bone, ball: tennisBall, lamb }).map(([k, f]) => [k, bake(f())]));
 
 /* ---------- people & pups ---------- */
 export function makePerson({ skin = '#c98d63', shirt = '#fff', pants = '#444', hair = '#2c1c14', hat, bag, long = false, shorts = true }) {
