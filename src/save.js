@@ -1,6 +1,6 @@
 import { UNLOCKS, LOVE_NOTES } from './config.js';
 const KEY = 'grand-theft-schmibble-v1';
-const fresh = () => ({ best: 0, schmibbs: 0, items: { coffee: 0, pasta: 0, slider: 0, vape: 0, bone: 0, ball: 0, lamb: 0 }, on: { time: 'day', dog: 'classic', girl: 'beach', toy: 'none' }, muted: false, seen: false });
+const fresh = () => ({ best: 0, schmibbs: 0, items: { coffee: 0, pasta: 0, slider: 0, vape: 0, bone: 0, ball: 0, lamb: 0 }, on: { time: 'day', dog: 'classic', girl: 'beach', toy: 'none' }, muted: false, taught: false });
 let data = fresh();
 try { const d = JSON.parse(localStorage.getItem(KEY) || '{}'), f = fresh(); data = { ...f, ...d, items: { ...f.items, ...d.items }, on: { ...f.on, ...d.on } }; } catch { /* private browsing: play without saving */ }
 export const save = data;

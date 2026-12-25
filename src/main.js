@@ -40,7 +40,7 @@ async function boot() {
     const cv = document.createElement('canvas'); cv.width = cv.height = r; const g = cv.getContext('2d'), im = g.createImageData(r, r); for (let y = 0; y < r; y++) im.data.set(px.subarray((r - 1 - y) * r * 4, (r - y) * r * 4), y * r * 4); g.putImageData(im, 0, 0); return cv.toDataURL();
   }
 
-  let state = 'menu', quality = 2, dist = 0, speed = 0, hearts = 3, count = 0, got = {}, lane = 1, x = 0, y = 0, vy = 0, slideT = 0, queued = null, inv = 0, slow = 0, shake = 0, overT = 0, clock = 0, hintT = 0, unlocked = [], theme = '', festive = false;
+  let state = 'menu', quality = 2, dist = 0, speed = 0, hearts = 3, count = 0, got = {}, lane = 1, x = 0, y = 0, vy = 0, slideT = 0, queued = null, inv = 0, slow = 0, shake = 0, overT = 0, clock = 0, unlocked = [], theme = '', festive = false;
   const trail = [], G = (2 * T.jumpHeight) / (T.jumpTime / 2) ** 2, V0 = G * T.jumpTime / 2; // jump arc
   const girlP = { x: 0, y: 0, vx: 0 }, camP = new THREE.Vector3(2.7, 1.5, -4.4), camL = new THREE.Vector3(0, 1, 0), va = new THREE.Vector3(), vb = new THREE.Vector3(), tmp = new THREE.Vector3();
 
@@ -60,7 +60,7 @@ async function boot() {
   function play() {
     initAudio(); setMood(true); restartTune(); sfx.bark(0.05); sfx.bark(0.28);
     course.reset(); state = 'run'; dist = count = 0; got = {}; unlocked = []; speed = 4; hearts = T.hearts; lane = 1; chi.root.position.z = -5; x = y = vy = slideT = inv = slow = shake = 0; queued = null; trail.length = 0; Object.assign(girlP, { x: 0, y: 0, vx: 0 });
-    ui.screen('run'); hintT = save.seen ? 0 : 5; ui.hint(hintT > 0); save.seen = true; persist();
+    ui.screen('run'); 
   }
   const pause = () => { if (state === 'run') { state = 'pause'; setMood(false); ui.screen('pause'); } };
   const resume = () => { if (state === 'pause') { state = 'run'; setMood(true); ui.screen('run'); } };
@@ -131,7 +131,6 @@ async function boot() {
     chi.root.position.set(SIDEWALK, 0.11, damp(chi.root.position.z, clamp(camP.z - ahead, -22, -5) + Math.sin(clock * 0.9) * 0.35, 6, dt));
     fill.intensity = damp(fill.intensity, live ? 0 : 1.5, 4, dt);
     ui.hud(Math.floor(dist), count, hearts);
-    if (hintT > 0 && (hintT -= dt) <= 0) ui.hint(false);
     if (state === 'dying' && (overT -= dt) <= 0) finish();
   }
   const draw = () => (quality > 0 ? composer.render() : renderer.render(scene, camera));

@@ -24,7 +24,6 @@
     <div class="right"><b id="dist">0 m</b><button id="pauseBtn" aria-label="Pause"><i></i><i></i></button></div>
   </div>
   <div id="cheer"><div class="pops"><img class="shut" alt=""><img class="open" alt=""></div><div class="say" role="status"></div></div>
-  <div id="hint"><b>Swipe</b> or use <b>WASD / arrow keys</b><span>Up jumps, down slides</span></div>
 
   <main class="panel" id="menu">
     <h1><img src="./src/title.svg" alt="Grand Theft Schmibble"></h1>
@@ -34,6 +33,17 @@
       <div class="row"><button class="openStash">Collection</button><button class="mute"></button></div>
     </div>
   </main>
+
+  <div class="panel shade" id="tutor" role="dialog" aria-labelledby="tutorTitle" hidden>
+    <h2 id="tutorTitle">How to play</h2>
+    <ul>
+      <li><i class="side" aria-hidden="true"></i><p><b><span class="touch">Swipe left or right</span><span class="keys">Left or right arrow</span></b>to change lanes</p></li>
+      <li><i class="up" aria-hidden="true"></i><p><b><span class="touch">Swipe up</span><span class="keys">Up arrow</span></b>to jump over things</p></li>
+      <li><i class="down" aria-hidden="true"></i><p><b><span class="touch">Swipe down</span><span class="keys">Down arrow</span></b>to slide under things</p></li>
+    </ul>
+    <p class="tip"><span class="touch">Hold your phone upright</span><span class="keys">WASD works too</span></p>
+    <button class="big" id="go">Let's go!</button>
+  </div>
 
   <div class="panel shade" id="pause"><h2>Paused</h2><button class="big" id="resume">Keep running</button><div class="row"><button id="quit">Quit run</button><button class="mute"></button></div></div>
 

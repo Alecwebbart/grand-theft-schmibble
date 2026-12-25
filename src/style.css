@@ -27,7 +27,15 @@ h2 { font:400 50px/1.1 var(--head); text-transform:uppercase; }
 #hearts { display:flex; gap:5px; } #hearts i { width:32px; height:29px; background:#ff2f5f; clip-path:path('M16 29C-6 14 0 0 9 0c4 0 6 2 7 5 1-3 3-5 7-5 9 0 15 14-7 29z'); } #hearts .off { background:#2a144099; }
 .pill { display:flex; align-items:center; gap:4px; background:#2a1440b3; border-radius:99px; padding:3px 14px 3px 5px; } .pill b, #dist { font:400 25px/1 var(--head); font-variant-numeric:tabular-nums; } #dist { text-shadow:0 2px 0 var(--ink),0 0 10px #2a1440aa; }
 #pauseBtn { pointer-events:auto; width:48px; padding:0; display:flex; gap:5px; justify-content:center; align-items:center; } #pauseBtn i { width:5px; height:18px; background:var(--cream); border-radius:2px; }
-#hint { position:absolute; bottom:13%; left:50%; translate:-50% 0; width:max-content; max-width:92%; text-align:center; background:#2a1440cc; padding:12px 20px; border-radius:14px; opacity:0; transition:opacity .4s; pointer-events:none; } #hint span { display:block; } #hint b { color:#ffd27a; } #hint.show { opacity:1; }
+#tutor { display:flex; gap:min(24px,3dvh); background:linear-gradient(#2a1440e0,#2a1440f2); } #tutor ul { list-style:none; padding:0; display:grid; gap:min(18px,2.2dvh); text-align:left; }
+#tutor li { display:flex; gap:16px; align-items:center; font-size:21px; line-height:1.15; } #tutor li b { display:block; font:400 25px/1.2 var(--head); color:#ffd27a; } .tip { font-size:21px; }
+#tutor li i { position:relative; flex:none; width:min(92px,13dvh); aspect-ratio:1; border-radius:20px; background:#ffffff1c; } /* a fingertip showing each swipe */
+#tutor li i::after { content:''; position:absolute; inset:0; margin:auto; width:30px; height:30px; border-radius:50%; background:var(--cream); box-shadow:0 0 0 7px #fff6e44d; animation:swipe 1.7s ease-in-out infinite; }
+#tutor li { --t:min(22px,2.5dvh); } #tutor .up { --y0:var(--t); --y1:calc(var(--t) * -1); } #tutor .down { --y0:calc(var(--t) * -1); --y1:var(--t); } #tutor .side::after { animation:sway 3.4s ease-in-out infinite; }
+@keyframes swipe { 0% { translate:0 var(--y0); opacity:0; } 20% { translate:0 var(--y0); opacity:1; } 60%,75% { translate:0 var(--y1); opacity:1; } 90%,100% { translate:0 var(--y1); opacity:0; } }
+@keyframes sway { 0%,100% { translate:calc(var(--t) * -1) 0; } 40%,50% { translate:var(--t) 0; } 90% { translate:calc(var(--t) * -1) 0; } }
+#menu:has(~ #tutor:not([hidden])) { visibility:hidden; }
+.keys { display:none; } @media (hover:hover) and (pointer:fine) { .keys { display:inline; } .touch { display:none; } }
 #flash { position:absolute; inset:0; pointer-events:none; opacity:0; background:radial-gradient(transparent 35%,#ff1f4fbb); } #flash.go { animation:fl .5s; } @keyframes fl { 0%{opacity:1} 100%{opacity:0} }
 
 .sheet { position:absolute; inset:0; background:#2a1440f5; display:flex; flex-direction:column; padding-top:env(safe-area-inset-top); } .sheet header { display:flex; justify-content:space-between; align-items:center; padding:16px 20px; } .sheet h2 { font-size:38px; }
@@ -35,7 +43,7 @@ h2 { font:400 50px/1.1 var(--head); text-transform:uppercase; }
 .opts { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .opt { background:#ffffff1f; line-height:1.1; } .opt.sel { background:var(--teal); color:#062b2c; } .opt:disabled { opacity:.55; cursor:default; }
 #noteView { position:absolute; inset:0; display:grid; place-items:center; background:#2a1440d9; padding:28px; } #noteView div { background:var(--cream); color:var(--ink); padding:32px 26px; border-radius:6px; transform:rotate(-1.5deg); display:grid; gap:24px; justify-items:center; } #noteView p { font-size:25px; text-align:center; white-space:pre-wrap; user-select:text; }
 #loading { position:absolute; inset:0; display:none; place-items:center; background:linear-gradient(#3b2a78,#ff5f8f 60%,#ffd27a); font:400 30px var(--head); } [data-screen=loading] #loading { display:grid; }
-body:not([data-screen=run]) #hint, body:not([data-screen=run]) #cheer { visibility:hidden; }
+body:not([data-screen=run]) #cheer { visibility:hidden; }
 #cheer { position:absolute; inset:0; pointer-events:none; overflow:hidden; --w:min(41%,215px); --ox:-300%; --oy:0; --tilt:0deg; }
 #cheer .pops { position:absolute; width:var(--w); aspect-ratio:1; transform:translate(var(--ox),var(--oy)) rotate(var(--tilt)); transition:transform .28s cubic-bezier(.5,0,.8,.4); }
 #cheer.show .pops { transform:rotate(var(--tilt)); transition:transform .5s cubic-bezier(.2,1.7,.4,1); }

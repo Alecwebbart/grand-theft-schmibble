@@ -12,14 +12,14 @@ export const ui = {
   init(ic, h) {
     icons = ic;
     document.querySelectorAll('[data-icon]').forEach(e => e.replaceWith(icon(e.dataset.icon)));
-    for (const [id, f] of [['#play', h.play], ['#again', h.play], ['#resume', h.resume], ['#pauseBtn', h.pause], ['#quit', h.menu], ['#home', h.menu]]) $(id).onclick = f;
+    for (const [id, f] of [['#play', () => (save.taught ? h.play() : this.teach())], ['#go', () => { save.taught = true; persist(); h.play(); }], ['#again', h.play], ['#resume', h.resume], ['#pauseBtn', h.pause], ['#quit', h.menu], ['#home', h.menu]]) $(id).onclick = f;
     document.querySelectorAll('.openStash').forEach(b => { b.onclick = () => { this.stash(h.wear); $('#stash').hidden = false; $('#stash .close').focus(); }; });
     $('#stash .close').onclick = () => { $('#stash').hidden = true; };
     document.querySelectorAll('.mute').forEach(b => { b.onclick = () => { h.mute(); this.mute(); }; }); this.mute();
     $('#noteView').onclick = () => { $('#noteView').hidden = true; };
   },
   mute() { document.querySelectorAll('.mute').forEach(b => { b.textContent = save.muted ? 'Sound off' : 'Sound on'; b.setAttribute('aria-pressed', !save.muted); }); },
-  screen(name) { document.body.dataset.screen = name; $('#stash').hidden = true; if (name === 'menu') $('#best').textContent = save.best ? `Best walk: ${save.best.toLocaleString()} m` : ''; },
+  screen(name) { document.body.dataset.screen = name; $('#stash').hidden = $('#tutor').hidden = true; if (name === 'menu') $('#best').textContent = save.best ? `Best walk: ${save.best.toLocaleString()} m` : ''; },
   hud(m, s, hearts) {
     $('#dist').textContent = m.toLocaleString() + ' m'; $('#count').textContent = s;
     const H = $('#hearts'); if (+H.dataset.n !== hearts) { H.dataset.n = hearts; H.setAttribute('aria-label', `${hearts} hearts left`); H.replaceChildren(...Array.from({ length: TUNING.hearts }, (_, i) => el('i', i < hearts ? 'on' : 'off'))); }
@@ -35,7 +35,7 @@ export const ui = {
     void c.offsetWidth; c.classList.add('show'); clearTimeout(cheerT); cheerT = setTimeout(() => c.classList.remove('show'), 3000);
   },
   flash() { const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); },
-  hint(on) { $('#hint').classList.toggle('show', on); },
+  teach() { $('#tutor').hidden = false; $('#go').focus({ preventScroll: true }); }, // shown once, before the very first run
   over({ m, s, got, best, unlocked }) {
     $('#overTitle').textContent = best ? 'New best walk!' : 'Busted!'; $('#rDist').textContent = m.toLocaleString() + ' m'; $('#rCount').textContent = s;
     $('#rItems').replaceChildren(...Object.keys(ITEMS).map(k => { const d = el('div', 'got' + (got[k] ? '' : ' none')); d.append(icon(k), el('span', '', '×' + (got[k] || 0))); return d; }));
