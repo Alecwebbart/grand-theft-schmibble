@@ -25,7 +25,7 @@ async function boot() {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.NeutralToneMapping;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 0.5, 0.1, 400);
   const world = createWorld(scene, renderer), dog = makeDog(), girl = makeGirl(), leash = makeLeash(), course = createCourse(scene), puffs = makePuffs(scene);
-  const cast = new THREE.Group(); cast.add(dog.root, girl.root); scene.add(cast, leash);
+  const cast = new THREE.Group(); cast.add(dog.root, girl.root); const fill = new THREE.DirectionalLight('#ffe9d2', 0); fill.position.set(-3, 3.5, -8); scene.add(fill); scene.add(cast, leash);
 
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
   composer.addPass(new RenderPass(scene, camera)); const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.2, 0.5, 1.0); composer.addPass(bloom); composer.addPass(new OutputPass());
@@ -44,7 +44,7 @@ async function boot() {
   const girlP = { x: 0, y: 0, vx: 0 }, camP = new THREE.Vector3(2.7, 1.5, -4.4), camL = new THREE.Vector3(0, 1, 0), va = new THREE.Vector3(), vb = new THREE.Vector3(), tmp = new THREE.Vector3();
 
   function wear() { const t = worn('time').id; if (t !== theme) world.setTheme(theme = t); dog.outfit(worn('dog')); girl.outfit(worn('girl')); dog.carry(worn('toy').id); }
-  for (const [id, size, y, turn] of [['ball', 0.62, 0, 0], ['bone', 0.95, 0, 0], ['lamb', 0.72, -0.07, Math.PI / 2]]) { const t = course.pickups[id].clone(); t.name = id; t.scale.setScalar(size); t.position.y = y; t.rotation.y = turn; dog.mouth.add(t); }
+  for (const [id, size, y, turn] of [['ball', 0.42, -0.02, 0], ['bone', 0.74, -0.03, 0], ['lamb', 0.66, -0.1, Math.PI / 2]]) { const t = course.pickups[id].clone(); t.name = id; t.scale.setScalar(size); t.position.y = y; t.rotation.y = turn; dog.mouth.add(t); }
   wear();
   const icons = Object.fromEntries(Object.entries(course.pickups).map(([k, o]) => [k, snapshot(o.clone())])); const one = mesh(schmibbGeometry(), M.gloss); icons.schmibb = snapshot(one);
   document.querySelector('#cheer .shut').src = snapshot(makeTwins(false), 448, [-0.12, 0.05, 1], 1.58); document.querySelector('#cheer .open').src = snapshot(makeTwins(true), 448, [-0.12, 0.05, 1], 1.58);
@@ -124,6 +124,7 @@ async function boot() {
     const kc = L ? 5 : 3; camP.lerp(va, 1 - Math.exp(-kc * dt)); camL.lerp(vb, 1 - Math.exp(-kc * dt));
     if (L) { camP.x = damp(camP.x, va.x, 9, dt); camL.x = damp(camL.x, vb.x, 9, dt); }
     camera.position.copy(camP).add(tmp.set(Math.sin(clock * 71), Math.cos(clock * 83), 0).multiplyScalar(shake * 0.16)); camera.lookAt(camL);
+    fill.intensity = damp(fill.intensity, live ? 0 : 1.5, 4, dt);
     ui.hud(Math.floor(dist), count, hearts);
     if (hintT > 0 && (hintT -= dt) <= 0) ui.hint(false);
     if (state === 'dying' && (overT -= dt) <= 0) finish();

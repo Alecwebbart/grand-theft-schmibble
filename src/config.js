@@ -14,8 +14,8 @@ export const LOVE_NOTES = [
 ];
 
 export const LOOKS = {
-  skin: '#f0b996', hair: '#f3cf74', eyes: '#4f8fc0',
-  fur: '#6f4223', furDark: '#4c2a16', leash: '#c89f6a',
+  skin: '#eeb592', hair: '#e2ad56', roots: '#8c6236', brows: '#8a6038', eyes: '#7a4522',
+  fur: '#6a554a', furDark: '#4a3a32', furWhite: '#e9e3da', nose: '#2b2021', leash: '#c89f6a',
 };
 
 export const ITEMS = {
@@ -47,13 +47,13 @@ export const UNLOCKS = {
     { id: 'night', name: 'Neon night', at: 9 },
   ],
   dog: [
-    { id: 'classic', name: 'Red harness', at: 0, harness: '#c4262e' },
+    { id: 'classic', name: 'Red harness', at: 0, harness: '#c4262e', collar: '#2f5a49' },
     { id: 'shades', name: 'Undercover', at: 3, harness: '#17181d', shades: true },
     { id: 'chain', name: 'Gold chain', at: 8, harness: '#5b2a86', chain: true },
     { id: 'flamingo', name: 'Flamingo boss', at: 15, harness: '#ff5fa2', chain: true, shades: true },
   ],
   girl: [
-    { id: 'beach', name: 'Dog walk', at: 0, top: '#ff6f91', shorts: '#5b86b8', shoes: '#ffffff' },
+    { id: 'beach', name: 'Sundress', at: 0, dress: true, top: '#7fa6cf', shorts: '#6f97c2', shoes: '#c9b79c' },
     { id: 'tennis', name: 'Tennis club', at: 3, top: '#f7f7ef', shorts: '#2f9e6b', shoes: '#ffffff', visor: '#2f9e6b' },
     { id: 'vice', name: 'Vice night', at: 8, top: '#18c5c0', shorts: '#f4f0ea', shoes: '#ff4fa0', shades: true },
     { id: 'gold', name: 'Schmibb heiress', at: 15, top: '#e5b13a', shorts: '#2a2030', shoes: '#e5b13a', shades: true, visor: '#e5b13a' },

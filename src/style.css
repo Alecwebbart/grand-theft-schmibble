@@ -38,7 +38,7 @@ h2 { font:400 50px/1.1 var(--head); text-transform:uppercase; }
 #noteView { position:absolute; inset:0; display:grid; place-items:center; background:#2a1440d9; padding:28px; } #noteView div { background:var(--cream); color:var(--ink); padding:32px 26px; border-radius:6px; transform:rotate(-1.5deg); display:grid; gap:24px; justify-items:center; } #noteView p { font-size:25px; text-align:center; white-space:pre-wrap; user-select:text; }
 #loading { position:absolute; inset:0; display:none; place-items:center; background:linear-gradient(#3b2a78,#ff5f8f 60%,#ffd27a); font:400 30px var(--head); } [data-screen=loading] #loading { display:grid; }
 body:not([data-screen=run]) #hint, body:not([data-screen=run]) #cheer { visibility:hidden; }
-#cheer { position:absolute; inset:0; pointer-events:none; overflow:hidden; --w:min(41%,215px); }
+#cheer { position:absolute; inset:0; pointer-events:none; overflow:hidden; --w:min(41%,215px); --ox:-300%; --oy:0; --tilt:0deg; }
 #cheer .pops { position:absolute; width:var(--w); aspect-ratio:1; transform:translate(var(--ox),var(--oy)) rotate(var(--tilt)); transition:transform .28s cubic-bezier(.5,0,.8,.4); }
 #cheer.show .pops { transform:rotate(var(--tilt)); transition:transform .5s cubic-bezier(.2,1.7,.4,1); }
 #cheer .pops img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; } #cheer .open { opacity:0; }

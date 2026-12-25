@@ -34,7 +34,7 @@ export const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, ro
 export const phys = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.4, ...o });
 
 export const M = {
-  fur: phys('#ffffff', { vertexColors: true, roughness: 0.62, bumpMap: furBump, bumpScale: 0.6, sheen: 0.35, sheenRoughness: 0.5, sheenColor: new THREE.Color('#d99a63') }),
+  fur: phys('#ffffff', { vertexColors: true, roughness: 0.62, bumpMap: furBump, bumpScale: 0.6, sheen: 0.35, sheenRoughness: 0.5, sheenColor: new THREE.Color('#b7a08f') }),
   skin: phys('#ffffff', { vertexColors: true, roughness: 0.5, sheen: 0.4, sheenColor: new THREE.Color('#ff9a80') }),
   hair: phys('#ffffff', { vertexColors: true, roughness: 0.38, sheen: 0.6, sheenColor: new THREE.Color('#fff0b8') }),
   clay: std('#ffffff', { vertexColors: true, roughness: 0.7 }),

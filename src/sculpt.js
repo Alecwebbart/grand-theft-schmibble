@@ -104,7 +104,7 @@ export function sculpt(prims, { res = 40, k = 0.06, disp = null, paint = null } 
       w += a; out.r += cols[j].r * a; out.g += cols[j].g * a; out.b += cols[j].b * a;
     });
     out.multiplyScalar(1 / w);
-    if (paint) paint(x, y, z, out);
+    if (paint) paint(x, y, z, out, gx, gy, gz);
     col.set([out.r, out.g, out.b], i * 3);
     uv[i * 2] = (x + z * 0.6) * 3; uv[i * 2 + 1] = (y + z * 0.5) * 3;
   }
@@ -154,4 +154,11 @@ export function strap(f, origin, normal, width = 0.08, thick = 0.022) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx); g = g.toNonIndexed(); g.computeVertexNormals();
   return g;
+}
+
+// Depth of the front (-Z) surface at x, y. Lets eyes and mouths sit exactly on a face.
+export function front(f, x, y, from = -0.8) {
+  let z = from;
+  for (let i = 0; i < 60; i++) { const d = f(x, y, z); if (d < 0.0015 || z > 0.5) break; z += d * 0.7; }
+  return z;
 }
