@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { ell, cap, mirror, sculpt } from './sculpt.js';
+import { BANNERS } from './config.js';
 import { M, mesh, box, cyl, ball, group, bake, std, phys, canvas, grainBump } from './materials.js';
 
 const PI = Math.PI, V = (x, y) => new THREE.Vector2(x, y), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -199,8 +200,11 @@ function barrier() {
   return g;
 }
 const cloth = (w, h, mat, x, y) => { const g = new THREE.PlaneGeometry(w, h, 10, 4), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 9) * 0.05); g.computeVertexNormals(); const m = mesh(g, mat, x, y, 0); return m; };
-function yardSale() { // spans all three lanes
-  const sign = label(1024, 160, (g) => { const q = g.createLinearGradient(0, 0, 1024, 0); q.addColorStop(0, '#ff4f9a'); q.addColorStop(1, '#ff9d3c'); g.fillStyle = q; g.fillRect(0, 0, 1024, 160); text(g, '★ BIG YARD SALE ★', 512, 86, 108, '#fff8e6'); });
+function banner(words, from, to) { // spans all three lanes
+  const sign = label(2048, 306, (g) => {
+    const q = g.createLinearGradient(0, 0, 2048, 0); q.addColorStop(0, from); q.addColorStop(1, to); g.fillStyle = q; g.fillRect(0, 0, 2048, 306);
+    g.font = '200px Anton, Impact, sans-serif'; text(g, words, 1024, 164, Math.min(215, 200 * 1880 / g.measureText(words).width), '#fff8e6'); // as big as fits
+  });
   sign.side = THREE.DoubleSide;
   return group(cloth(5.7, 0.85, sign, 0, 1.75), cyl(0.05, 0.06, 2.5, M.white, 3.0, 1.25, 0), cyl(0.05, 0.06, 2.5, M.white, -3.0, 1.25, 0), box(6, 0.03, 0.03, M.rubber, 0, 2.2, 0));
 }
@@ -217,7 +221,8 @@ export function makeObstacles() {
   const o = {
     cooler: { low: true, d: 0.7, m: bake(cooler()) }, bins: { low: true, d: 0.6, m: bake(bins()) }, hedge: { low: true, d: 0.6, m: bake(hedge()) }, flamingos: { low: true, d: 0.4, m: bake(flamingos()) },
     barrier: { high: true, d: 0.3, m: bake(barrier()) },
-    yardSale: { high: true, wide: true, d: 0.3, m: bake(yardSale()) }, laundry: { high: true, wide: true, d: 0.3, m: bake(laundry()) },
+    ...Object.fromEntries(BANNERS.map(([words, from, to], i) => ['banner' + i, { high: true, wide: true, d: 0.3, m: bake(banner(words, from, to)) }])),
+    laundry: { high: true, wide: true, d: 0.3, m: bake(laundry()) },
     truck: { full: true, d: 3.6, m: mailTruck() },
   };
   [['#ff6fae', 'convertible'], ['#19c2bd', 'coupe'], ['#ffd24a', 'coupe'], ['#dcd8ce', 'suv'], ['#7a4fe0', 'convertible'], ['#ff7a3c', 'suv']].forEach(([c, k], i) => { o['car' + i] = { full: true, car: true, d: 3.8, m: makeCar(c, k) }; });

@@ -13,12 +13,16 @@ const rigs = (proto) => { // clone a walking figure and keep its animation worki
   return g;
 };
 
+// Full running speed at a given distance. Obstacle spacing uses this too, so rows never bunch up while she's still accelerating.
+export const cruise = (d) => Math.min(T.maxSpeed, T.startSpeed + d * T.speedUp);
+
 export function createCourse(scene) {
   const obs = makeObstacles(), people = makePeople(), pups = makePups(), pickups = makePickups();
   const pools = {}, live = [], MAXS = 170, SEE = 150;
   const schm = new THREE.InstancedMesh(schmibbGeometry(), M.gloss, MAXS); schm.frustumCulled = false; schm.castShadow = true; scene.add(schm);
   let bits = [], row = 0, nextAt = 0, clear = [0, 0, 0], sinceItem = 0, lastLane = 1, time = 0, bag = [];
   const cars = Object.keys(obs).filter(k => obs[k].car), lows = ['cooler', 'bins', 'hedge', 'flamingos'];
+  const banners = shuffle(Object.keys(obs).filter(k => k.startsWith('banner') && k !== 'banner0')); let nextBanner = 0; // taken in turn, so she sees them all
   const take = (key, make) => { const p = pools[key] ??= []; const o = p.pop() || make(); o.userData.key = key; o.visible = true; scene.add(o); return o; };
   const drop = (o) => { o.visible = false; scene.remove(o); pools[o.userData.key].push(o); };
   const X = (l) => (l - 1) * T.laneWidth;
@@ -30,8 +34,9 @@ export function createCourse(scene) {
   function spawnRow(at, diff, gap) {
     row++; clear = clear.map(c => Math.max(0, c - 1));
     let open = [0, 1, 2], arcLane = -1; const r = Math.random();
-    if (row <= 2) { /* gentle start */ } 
-    else if (r < 0.13) { obstacle(pick(['yardSale', 'laundry']), 1, at); }
+    if (row <= 2) { /* gentle start */ }
+    else if (row === 3) { obstacle('banner0', 1, at); } // every run opens with the first banner
+    else if (r < 0.13) { obstacle(chance(0.35) ? 'laundry' : banners[nextBanner++ % banners.length], 1, at); }
     else if (r < 0.3) { // a neighbour whose own dog has wandered across the next lane
       const flip = chance(0.5), a = flip ? 2 : 0, b = 1, i = 1 + Math.floor(Math.random() * 3), j = Math.floor(Math.random() * pups.length);
       if (!clear[a]) {
@@ -39,7 +44,7 @@ export function createCourse(scene) {
         const l = take('leash', makeLeash); live.push({ m: l, leash: [pm, dm, flip ? -1 : 1], at, k: 0.1, lane: -9 }); open = open.filter(q => q !== a); arcLane = b;
       }
     } else {
-      const n = chance(diff * 0.55) ? 3 : chance(0.35 + diff * 0.5) ? 2 : 1, lanes = shuffle([0, 1, 2]).slice(0, n); let walls = 0;
+      const n = chance(diff * 0.3) ? 3 : chance(0.25 + diff * 0.4) ? 2 : 1, lanes = shuffle([0, 1, 2]).slice(0, n); let walls = 0;
       for (const l of lanes) {
         const maxW = n === 3 ? 2 : 2, q = Math.random();
         if (q < 0.5 && walls < maxW && !clear[l]) {
@@ -62,8 +67,8 @@ export function createCourse(scene) {
     reset() { live.splice(0).forEach(o => drop(o.m)); bits = []; row = 0; nextAt = 26; clear = [0, 0, 0]; sinceItem = 2; lastLane = 1; },
     stop() { nextAt = Infinity; },
     update(dt, dist, speed, me, on) {
-      time += dt; const diff = Math.min(1, dist / 1400);
-      while (nextAt < dist + SEE) { const gap = speed * THREE.MathUtils.lerp(1.25, 0.92, diff); spawnRow(nextAt, diff, gap); nextAt += gap; }
+      time += dt; const diff = Math.min(1, dist / T.rampOver);
+      while (nextAt < dist + SEE) { const gap = cruise(nextAt) * THREE.MathUtils.lerp(T.gapStart, T.gapEnd, diff); spawnRow(nextAt, diff, gap); nextAt += gap; }
       for (let i = live.length - 1; i >= 0; i--) {
         const o = live[i], base = dist - o.at, z = base * (1 + o.k);
         if (z > 16) { drop(o.m); live.splice(i, 1); continue; }
@@ -75,10 +80,10 @@ export function createCourse(scene) {
         if (!me) continue;
         if (o.car && !o.honk && z > -34 && Math.abs(me.x - o.m.position.x) < 1) { o.honk = true; on.honk(); }
         if (o.hit) continue;
-        const inZ = z + o.d / 2 > -1.25 && z - o.d / 2 < 0.35, inX = o.wide || Math.abs(me.x - o.m.position.x) < (o.item ? 0.95 : 1.05);
+        const inZ = z + o.d / 2 > -1.25 && z - o.d / 2 < 0.35, inX = o.wide || Math.abs(me.x - o.m.position.x) < (o.item ? 1.05 : 0.85);
         if (!inZ || !inX) continue;
         if (o.item) { if (me.y < 1.6) { on.item(o.item, o.m.position); drop(o.m); live.splice(i, 1); } continue; }
-        if (o.full || (o.low && me.y < 0.32) || (o.high && !me.sliding)) { o.hit = true; on.hit(o); }
+        if (o.full || (o.low && me.y < 0.22) || (o.high && !me.sliding)) { o.hit = true; on.hit(o); }
       }
       let n = 0;
       bits = bits.filter(b => {

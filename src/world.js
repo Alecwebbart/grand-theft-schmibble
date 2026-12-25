@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { M, canvas, speckle, mesh, std } from './materials.js';
 import { makeScenery, pick } from './props.js';
+import { isChristmas, makeKits, makeSnowfall, road, snowy } from './christmas.js';
 
 export const THEMES = {
   day: {
@@ -56,8 +57,9 @@ export function createWorld(scene, renderer) {
   // Ground strips scroll by texture offset; `m` = metres per texture repeat.
   const strips = [], LEN = 260;
   const strip = (w, x, y, m, tex, o = {}) => {
+    const mat = std('#fff', { map: tex, roughness: o.r ?? 0.92 }); if (o.snow) snowy(mat, 'ground', o.snow);
     tex.repeat.set(o.rx ?? w / m, LEN / m);
-    const p = mesh(new THREE.PlaneGeometry(w, LEN), std('#fff', { map: tex, roughness: o.r ?? 0.92 }), x, y, -LEN / 2 + 45, -Math.PI / 2); p.castShadow = false; scene.add(p); strips.push([tex, m]);
+    const p = mesh(new THREE.PlaneGeometry(w, LEN), mat, x, y, -LEN / 2 + 45, -Math.PI / 2); p.castShadow = false; scene.add(p); strips.push([tex, m]);
   };
   const asphalt = rgb(canvas(512, 1024, (g, w, h) => {
     g.fillStyle = '#5d5b63'; g.fillRect(0, 0, w, h); speckle(g, w, h, 16000, ['#6c6a72', '#504e57', '#7b7780', '#474550'], 1, 3);
@@ -73,17 +75,19 @@ export function createWorld(scene, renderer) {
   const walk = () => rgb(canvas(256, 256, (g, w, h) => { g.fillStyle = '#d9cfc0'; g.fillRect(0, 0, w, h); speckle(g, w, h, 5000, ['#e5dccd', '#cabfae', '#d2c4b0'], 1, 3); g.fillStyle = '#aea292'; g.fillRect(0, 0, w, 5); }));
   const curb = () => rgb(canvas(32, 256, (g, w, h) => { g.fillStyle = '#e6ddcf'; g.fillRect(0, 0, w, h); g.fillStyle = '#c4b9a8'; g.fillRect(0, 0, w, 4); }));
   for (const s of [-1, 1]) {
-    strip(0.3, s * 3.35, 0.1, 2.4, curb(), { rx: 1 }); strip(1.1, s * 4.05, 0.09, 4, grass()); strip(1.7, s * 5.45, 0.11, 1.7, walk(), { rx: 1 }); strip(60, s * 36.3, 0.08, 4, grass());
+    strip(0.3, s * 3.35, 0.1, 2.4, curb(), { rx: 1 }); strip(1.1, s * 4.05, 0.09, 4, grass(), { snow: 0.95 }); strip(1.7, s * 5.45, 0.11, 1.7, walk(), { rx: 1, snow: 0.45 }); strip(60, s * 36.3, 0.08, 4, grass(), { snow: 0.95 });
     const face = mesh(new THREE.PlaneGeometry(LEN, 0.1), std('#c9beae'), s * 3.2, 0.05, -LEN / 2 + 45, 0, -s * Math.PI / 2); scene.add(face);
   }
 
   // Houses, palms and lamps on conveyor belts.
-  const sc = makeScenery(), belts = [];
-  const belt = (n, gap, start, make) => { for (let i = 0; i < n; i++) { const o = make(i); scene.add(o); belts.push({ o, z: 40 - start - i * gap, span: n * gap }); } };
+  const sc = makeScenery(), kits = makeKits(), snowfall = makeSnowfall(scene), belts = [];
+  snowy(M.hedge, 'top'); snowy(M.frond, 'top', 0.6); snowy(M.roof, 'top');
+  const dress = (o, kit) => { const k = kit.clone(); k.visible = false; o.add(k); o.userData.kit = k; return o; };
+  const belt = (n, gap, start, make) => { for (let i = 0; i < n; i++) { const o = make(i); scene.add(o); belts.push({ o, kit: o.userData.kit, z: 40 - start - i * gap, span: n * gap }); } };
   for (const s of [-1, 1]) {
-    belt(14, 13, s > 0 ? 0 : 6, i => { const o = sc.houses[(i * (s > 0 ? 1 : 5) + (s > 0 ? 0 : 2)) % 6].clone(); o.position.x = s * 16.3; o.position.y = 0.06; o.rotation.y = -s * Math.PI / 2; return o; });
-    belt(16, 11, s > 0 ? 2 : 7, i => { const o = sc.palms[(i + (s > 0 ? 0 : 1)) % 3].clone(); o.position.x = s * 4.05; o.rotation.y = i * 1.9; return o; });
-    belt(6, 29, s > 0 ? 5 : 19, () => { const o = sc.lamp.clone(); o.position.x = s * 3.75; o.rotation.y = s > 0 ? Math.PI : 0; return o; });
+    belt(14, 13, s > 0 ? 0 : 6, i => { const n = (i * (s > 0 ? 1 : 5) + (s > 0 ? 0 : 2)) % 6, o = dress(sc.houses[n].clone(), kits.houses[n]); o.position.x = s * 16.3; o.position.y = 0.06; o.rotation.y = -s * Math.PI / 2; return o; });
+    belt(16, 11, s > 0 ? 2 : 7, i => { const n = (i + (s > 0 ? 0 : 1)) % 3, o = dress(sc.palms[n].clone(), kits.palms[n]); o.position.x = s * 4.05; o.rotation.y = i * 1.9; return o; });
+    belt(6, 29, s > 0 ? 5 : 19, () => { const o = dress(sc.lamp.clone(), kits.lamp); o.position.x = s * 3.75; o.rotation.y = s > 0 ? Math.PI : 0; return o; });
   }
 
   return {
@@ -96,11 +100,16 @@ export function createWorld(scene, renderer) {
       sun.color.set(T.sun); sun.intensity = T.sunI; sun.position.set(...T.sunPos).multiplyScalar(2); sun.position.z -= 7;
       hemi.color.set(T.hemi[0]); hemi.groundColor.set(T.hemi[1]); hemi.intensity = T.hemi[2];
       M.window.emissiveIntensity = T.win; M.lampGlow.emissiveIntensity = 0.1 + T.glow * 1.3; M.neonPink.emissiveIntensity = M.neonTeal.emissiveIntensity = 0.3 + T.glow; M.headlight.emissiveIntensity = 0.7 + T.glow;
-      renderer.toneMappingExposure = T.exp;
+      renderer.toneMappingExposure = T.exp; snowfall.setGlow(1.15 + T.glow * 0.35);
     },
-    scroll(dz) {
+    // `dist` is how far she has walked, so each house knows whether it stands on a Christmas stretch.
+    // Draw every decoration once while loading, so the first snowy stretch doesn't stutter.
+    warm(draw) { for (const b of belts) if (b.kit) b.kit.visible = true; snowfall.points.visible = true; draw(); for (const b of belts) if (b.kit) b.kit.visible = false; snowfall.points.visible = false; },
+    snow: (dt, dist, h) => snowfall.update(dt, dist, h),
+    scroll(dz, dist) {
+      road.uDist.value = dist;
       for (const [t, m] of strips) t.offset.y = (t.offset.y + dz / m) % 1;
-      for (const b of belts) { b.z += dz; if (b.z > 40) b.z -= b.span; b.o.position.z = b.z; }
+      for (const b of belts) { b.z += dz; if (b.z > 40) b.z -= b.span; b.o.position.z = b.z; if (b.kit) b.kit.visible = isChristmas(dist - b.z); }
     },
   };
 }

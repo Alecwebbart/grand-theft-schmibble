@@ -19,13 +19,14 @@ const canvas = document.querySelector('#game');
 async function boot() {
   await Promise.race([Promise.all([document.fonts.load('40px Anton'), document.fonts.load('600 20px "Barlow Condensed"')]), new Promise(r => setTimeout(r, 2500))]);
   await nextFrame();
-  const [{ createWorld }, { makeDog }, { makeGirl, makeLeash }, { createCourse }, { makePuffs }, { schmibbGeometry }, { M, mesh }, { makeTwins }] = await Promise.all([import('./world.js'), import('./dog.js'), import('./girl.js'), import('./course.js'), import('./fx.js'), import('./props.js'), import('./materials.js'), import('./twins.js')]);
+  const [{ createWorld }, { makeDog }, { makeGirl, makeLeash }, { createCourse, cruise }, { makePuffs }, { schmibbGeometry }, { M, mesh }, { makeTwins }, { makeChihuahua }] = await Promise.all([import('./world.js'), import('./dog.js'), import('./girl.js'), import('./course.js'), import('./fx.js'), import('./props.js'), import('./materials.js'), import('./twins.js'), import('./chihuahua.js')]);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.NeutralToneMapping;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 0.5, 0.1, 400);
   const world = createWorld(scene, renderer), dog = makeDog(), girl = makeGirl(), leash = makeLeash(), course = createCourse(scene), puffs = makePuffs(scene);
   const cast = new THREE.Group(); cast.add(dog.root, girl.root); const fill = new THREE.DirectionalLight('#ffe9d2', 0); fill.position.set(-3, 3.5, -8); scene.add(fill); scene.add(cast, leash);
+  const chi = makeChihuahua(), SIDEWALK = 4.98; scene.add(chi.root);
 
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
   composer.addPass(new RenderPass(scene, camera)); const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.2, 0.5, 1.0); composer.addPass(bloom); composer.addPass(new OutputPass());
@@ -39,7 +40,7 @@ async function boot() {
     const cv = document.createElement('canvas'); cv.width = cv.height = r; const g = cv.getContext('2d'), im = g.createImageData(r, r); for (let y = 0; y < r; y++) im.data.set(px.subarray((r - 1 - y) * r * 4, (r - y) * r * 4), y * r * 4); g.putImageData(im, 0, 0); return cv.toDataURL();
   }
 
-  let state = 'menu', quality = 2, dist = 0, speed = 0, hearts = 3, count = 0, got = {}, lane = 1, x = 0, y = 0, vy = 0, slideT = 0, queued = null, inv = 0, slow = 0, shake = 0, overT = 0, clock = 0, hintT = 0, unlocked = [], theme = '';
+  let state = 'menu', quality = 2, dist = 0, speed = 0, hearts = 3, count = 0, got = {}, lane = 1, x = 0, y = 0, vy = 0, slideT = 0, queued = null, inv = 0, slow = 0, shake = 0, overT = 0, clock = 0, hintT = 0, unlocked = [], theme = '', festive = false;
   const trail = [], G = (2 * T.jumpHeight) / (T.jumpTime / 2) ** 2, V0 = G * T.jumpTime / 2; // jump arc
   const girlP = { x: 0, y: 0, vx: 0 }, camP = new THREE.Vector3(2.7, 1.5, -4.4), camL = new THREE.Vector3(0, 1, 0), va = new THREE.Vector3(), vb = new THREE.Vector3(), tmp = new THREE.Vector3();
 
@@ -58,12 +59,12 @@ async function boot() {
 
   function play() {
     initAudio(); setMood(true); restartTune(); sfx.bark(0.05); sfx.bark(0.28);
-    course.reset(); state = 'run'; dist = count = 0; got = {}; unlocked = []; speed = 4; hearts = T.hearts; lane = 1; x = y = vy = slideT = inv = slow = shake = 0; queued = null; trail.length = 0; Object.assign(girlP, { x: 0, y: 0, vx: 0 });
+    course.reset(); state = 'run'; dist = count = 0; got = {}; unlocked = []; speed = 4; hearts = T.hearts; lane = 1; chi.root.position.z = -5; x = y = vy = slideT = inv = slow = shake = 0; queued = null; trail.length = 0; Object.assign(girlP, { x: 0, y: 0, vx: 0 });
     ui.screen('run'); hintT = save.seen ? 0 : 5; ui.hint(hintT > 0); save.seen = true; persist();
   }
   const pause = () => { if (state === 'run') { state = 'pause'; setMood(false); ui.screen('pause'); } };
   const resume = () => { if (state === 'pause') { state = 'run'; setMood(true); ui.screen('run'); } };
-  const menu = () => { bank(); state = 'menu'; course.reset(); course.stop(); lane = 1; x = y = vy = slideT = inv = 0; cast.visible = true; setMood(false); ui.screen('menu'); };
+  const menu = () => { bank(); state = 'menu'; dist = 0; course.reset(); course.stop(); lane = 1; x = y = vy = slideT = inv = 0; cast.visible = true; setMood(false); ui.screen('menu'); };
   function bank() { save.schmibbs += count; save.best = Math.max(save.best, Math.floor(dist)); persist(); count = 0; got = {}; }
   function act(a) {
     if (a === 'pause') return state === 'pause' ? resume() : pause();
@@ -82,7 +83,7 @@ async function boot() {
     item(k, p) {
       got[k] = (got[k] || 0) + 1; const c = ++save.items[k]; persist(); sfx.item(); sfx.cheer();
       const u = goals(k).find(g => g.at === c), n = goals(k).find(g => g.at > c);
-      if (u) { unlocked.push(u); sfx.unlock(); } ui.cheer(k, u ? u.msg ?? `Unlocked: ${u.name}` : n ? `${c} of ${n.at} to unlock` : `${c} in the stash`, !!u);
+      if (u) { unlocked.push(u); sfx.unlock(); } ui.cheer(k, u ? u.msg ?? `Unlocked: ${u.name}` : n ? `${c} of ${n.at} to unlock` : `${c} in the collection`, !!u);
       puffs.emit(p, k === 'vape' ? 26 : 16, k === 'vape' ? { color: ['#ffc4e6', '#c4f3ff', '#e3d0ff'], size: 0.9, life: 1.3, jitter: 1.6, alpha: 0.5, spread: 0.4 } : { color: ['#fff2b0', '#ff7fb6', '#6ff0ea'], size: 0.2, life: 0.6, jitter: 3.4, alpha: 1 });
     },
     hit(o) {
@@ -95,9 +96,9 @@ async function boot() {
 
   function update(dt) {
     clock += dt; const run = state === 'run', live = run || state === 'dying';
-    const want = run ? Math.min(T.maxSpeed, T.startSpeed + dist * T.accel * 0.09) * (slow > 0 ? 0.55 : 1) : state === 'menu' ? 0 : 0;
+    const want = run ? cruise(dist) * (slow > 0 ? 0.55 : 1) : state === 'menu' ? 0 : 0;
     speed = damp(speed, want, run ? 3.2 : 3.6, dt); slow -= dt; inv -= dt; const dz = speed * dt; dist += dz;
-    world.scroll(dz);
+    world.scroll(dz, dist); const snowing = world.snow(dt, dist, puffs.material.uniforms.px.value); if (snowing && !festive && run) sfx.sleigh(); festive = snowing;
     if (queued && (queued.t -= dt) <= 0) queued = null;
     if (y > 0 || vy > 0) { vy -= G * dt; y += vy * dt; if (y <= 0) { y = vy = 0; puffs.emit(tmp.set(x, 0.05, 0), 6, { color: '#e8d8c0', size: 0.4, alpha: 0.35, jitter: 1.4 }); if (queued) { const q = queued.a; queued = null; act(q); } } }
     if (slideT > 0) slideT -= dt;
@@ -124,6 +125,10 @@ async function boot() {
     const kc = L ? 5 : 3; camP.lerp(va, 1 - Math.exp(-kc * dt)); camL.lerp(vb, 1 - Math.exp(-kc * dt));
     if (L) { camP.x = damp(camP.x, va.x, 9, dt); camL.x = damp(camL.x, vb.x, 9, dt); }
     camera.position.copy(camP).add(tmp.set(Math.sin(clock * 71), Math.cos(clock * 83), 0).multiplyScalar(shake * 0.16)); camera.lookAt(camL);
+    // The chihuahua keeps to the sidewalk, just far enough ahead to stay in the picture on a narrow phone.
+    chi.root.visible = L; chi.update(dt, speed);
+    const half = Math.tan(camera.fov * Math.PI / 360) * camera.aspect, ahead = (SIDEWALK - camP.x) / (Math.min(half, 0.5) * 0.74 + (camL.x - camP.x) / 11.4);
+    chi.root.position.set(SIDEWALK, 0.11, damp(chi.root.position.z, clamp(camP.z - ahead, -22, -5) + Math.sin(clock * 0.9) * 0.35, 6, dt));
     fill.intensity = damp(fill.intensity, live ? 0 : 1.5, 4, dt);
     ui.hud(Math.floor(dist), count, hearts);
     if (hintT > 0 && (hintT -= dt) <= 0) ui.hint(false);
@@ -131,7 +136,7 @@ async function boot() {
   }
   const draw = () => (quality > 0 ? composer.render() : renderer.render(scene, camera));
 
-  course.reset(); course.stop(); ui.screen('menu'); update(0.016); draw();
+  course.reset(); course.stop(); ui.screen('menu'); update(0.016); world.warm(draw); draw();
   let last = performance.now(), slowFor = 0, manual = false;
   renderer.setAnimationLoop((now) => {
     if (manual) return; const raw = (now - last) / 1000; last = now; const dt = Math.min(0.05, Math.max(0.001, raw));

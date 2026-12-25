@@ -20,7 +20,7 @@ export const LOOKS = {
 export const ITEMS = {
   coffee: { name: 'Coffee', unlocks: 'time' },
   pasta: { name: 'Pasta', unlocks: 'dog' },
-  slider: { name: 'Chicken parm sliders', unlocks: 'girl' },
+  slider: { name: 'Sloiders', unlocks: 'girl' },
   vape: { name: 'Vape cartridges' },
   bone: { name: 'Giant bone', unlocks: 'toy' },
   ball: { name: 'Tennis ball', unlocks: 'toy' },
@@ -62,7 +62,18 @@ export const UNLOCKS = {
 export const TUNING = {
   hearts: 3,
   laneWidth: 1.9,
-  startSpeed: 12, maxSpeed: 25, accel: 0.11, // metres per second
+  startSpeed: 10, maxSpeed: 18, speedUp: 0.0045, // metres per second, and how much faster per metre walked
+  gapStart: 1.6, gapEnd: 1.2, rampOver: 2500,   // seconds between obstacles, easing from start to end over this many metres
   jumpHeight: 1.75, jumpTime: 0.68, slideTime: 0.68,
-  invulnerable: 1.7,
+  invulnerable: 2.4,
+  christmasEvery: 150, // metres of Miami, then metres of Christmas, and so on
 };
+
+// Banners strung across the road, with their two background colors.
+// The first one opens every run; the rest take turns after it.
+export const BANNERS = [
+  ['MERRY CHRISTMAS BUG!', '#c81e2e', '#1f7a43'],
+  ['BUG SHOW: COMING SOON!', '#ff4f9a', '#ff9d3c'],
+  ['LONGMONT SOCIAL: CLOSED', '#5b3fc4', '#c2408f'],
+  ['GO PEEWEE GO PEEWEE GO!', '#0f8f8a', '#2f6fd0'],
+];
