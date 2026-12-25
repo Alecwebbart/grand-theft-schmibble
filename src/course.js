@@ -4,6 +4,7 @@ import { TUNING as T, ITEMS } from './config.js';
 import { makeObstacles, makePeople, makePups, makePickups, schmibbGeometry, pick, PICKUP_SCALE } from './props.js';
 import { makeLeash } from './girl.js';
 import { M } from './materials.js';
+import { makeHalos } from './fx.js';
 
 const chance = (p) => Math.random() < p;
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -20,6 +21,7 @@ export function createCourse(scene) {
   const obs = makeObstacles(), people = makePeople(), pups = makePups(), pickups = makePickups();
   const pools = {}, live = [], MAXS = 170, SEE = 150;
   const schm = new THREE.InstancedMesh(schmibbGeometry(), M.gloss, MAXS); schm.frustumCulled = false; schm.castShadow = true; scene.add(schm);
+  const halos = makeHalos(scene, MAXS + 20);
   let bits = [], row = 0, nextAt = 0, clear = [0, 0, 0], sinceItem = 0, lastLane = 1, time = 0, bag = [];
   const cars = Object.keys(obs).filter(k => obs[k].car), lows = ['cooler', 'bins', 'hedge', 'flamingos'];
   const banners = shuffle(Object.keys(obs).filter(k => k.startsWith('banner') && k !== 'banner0')); let nextBanner = 0; // taken in turn, so she sees them all
@@ -67,7 +69,7 @@ export function createCourse(scene) {
     reset() { live.splice(0).forEach(o => drop(o.m)); bits = []; row = 0; nextAt = 26; clear = [0, 0, 0]; sinceItem = 2; lastLane = 1; },
     stop() { nextAt = Infinity; },
     update(dt, dist, speed, me, on) {
-      time += dt; const diff = Math.min(1, dist / T.rampOver);
+      time += dt; halos.begin(time); const diff = Math.min(1, dist / T.rampOver);
       while (nextAt < dist + SEE) { const gap = cruise(nextAt) * THREE.MathUtils.lerp(T.gapStart, T.gapEnd, diff); spawnRow(nextAt, diff, gap); nextAt += gap; }
       for (let i = live.length - 1; i >= 0; i--) {
         const o = live[i], base = dist - o.at, z = base * (1 + o.k);
@@ -76,7 +78,7 @@ export function createCourse(scene) {
           const [p, d, s] = o.leash; o.m.visible = p.visible && d.visible; va.set(p.position.x + s * 0.28, 0.86, p.position.z - 0.02); vb.set(d.position.x, 0.52, d.position.z + 0.2); o.m.span(va, vb, 0, 0.16); continue;
         }
         o.m.position.z = z; o.m.userData.walk?.(time * o.walk + o.at);
-        if (o.item) { o.m.position.y = 0.72 + Math.sin(time * 3.5) * 0.1; o.m.rotation.y = time * 2.4; o.m.scale.setScalar(PICKUP_SCALE[o.item] ?? 1.35); }
+        if (o.item) { o.m.position.y = 1 + Math.sin(time * 3.2 + o.at) * 0.2; o.m.rotation.y = time * 2.4; halos.add(o.m.position.x, o.m.position.y + 0.12, z - 0.45, true); o.m.scale.setScalar(PICKUP_SCALE[o.item] ?? 1.35); }
         if (!me) continue;
         if (o.car && !o.honk && z > -34 && Math.abs(me.x - o.m.position.x) < 1) { o.honk = true; on.honk(); }
         if (o.hit) continue;
@@ -89,9 +91,9 @@ export function createCourse(scene) {
       bits = bits.filter(b => {
         const z = dist - b.at; if (z > 10) return false;
         if (me && z > -1.3 && z < 0.5 && Math.abs(me.x - b.x) < 0.85 && Math.abs(me.y + 0.45 - b.y) < 0.95) { on.schmibb(va.set(b.x, b.y, z)); return false; }
-        dm.position.set(b.x, b.y + Math.sin(time * 4 + b.at) * 0.05, z); dm.rotation.set(0.3, time * 3 + b.at * 0.4, 0); dm.scale.setScalar(1.25); dm.updateMatrix(); schm.setMatrixAt(n++, dm.matrix); return true;
+        const by = b.y + 0.14 + Math.sin(time * 4 + b.at * 0.6) * 0.11; halos.add(b.x, by, z - 0.2, false); dm.position.set(b.x, by, z); dm.rotation.set(0.3, time * 3 + b.at * 0.4, 0); dm.scale.setScalar(1.25); dm.updateMatrix(); schm.setMatrixAt(n++, dm.matrix); return true;
       });
-      schm.count = n; schm.instanceMatrix.needsUpdate = true;
+      schm.count = n; schm.instanceMatrix.needsUpdate = true; halos.end();
     },
   };
 }

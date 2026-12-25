@@ -26,3 +26,30 @@ export function makePuffs(scene, N = 160) {
     },
   };
 }
+
+// Pulsing golden halos behind everything worth grabbing, so nothing good looks like an obstacle. One draw call for all of them.
+export function makeHalos(scene, N) {
+  const pos = new Float32Array(N * 3), kind = new Float32Array(N), g = new THREE.BufferGeometry(); let n = 0;
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('kind', new THREE.BufferAttribute(kind, 1));
+  const m = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, h: { value: 800 } },
+    vertexShader: `attribute float kind; uniform float t,h; varying float k,p,f; void main(){
+      k=kind; p=.5+.5*sin(t*5.); vec4 q=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*q;
+      f=smoothstep(110.,50.,-q.z); gl_PointSize=mix(1.0+.18*p,2.9+.6*p,k)*projectionMatrix[1][1]*h*.5/max(1.,-q.z); }`,
+    fragmentShader: `uniform float t; varying float k,p,f; void main(){
+      vec2 c=(gl_PointCoord-.5)*2.; float d=length(c), a=atan(c.y,c.x);
+      float glow=pow(max(0.,1.-d),1.6), rays=(.5+.5*sin(a*8.+t*1.6))*smoothstep(1.,.35,d)*smoothstep(.12,.4,d), ring=smoothstep(.07,0.,abs(d-.62-.12*p));
+      float s=mix(glow*(.55+.3*p), glow*(.95+.45*p)+rays*(.2+.2*p)+ring*(.3+.45*p), k);
+      gl_FragColor=vec4(mix(vec3(1.,.72,.16),vec3(1.35,1.2,.75),glow*glow+ring*.4*k),min(1.,s)*f);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+  });
+  const pts = new THREE.Points(g, m), size = new THREE.Vector2(); pts.frustumCulled = false; pts.renderOrder = 1; scene.add(pts);
+  pts.onBeforeRender = (r) => { m.uniforms.h.value = r.getDrawingBufferSize(size).y; };
+  return {
+    begin(time) { n = 0; m.uniforms.t.value = time; },
+    add(x, y, z, big) { if (n < N) { pos[n * 3] = x; pos[n * 3 + 1] = y; pos[n * 3 + 2] = z; kind[n++] = big ? 1 : 0; } },
+    end() { g.setDrawRange(0, n); g.attributes.position.needsUpdate = g.attributes.kind.needsUpdate = true; },
+  };
+}
