@@ -3,14 +3,14 @@
 
 export const NAMES = { girl: 'Bug', dog: 'Ms. Bella Squirrel' };
 
-// Love notes, unlocked by collecting vape cartridges. Replace the text below.
+// Love notes, unlocked by collecting vape cartridges.
 // `at` is how many cartridges (across all runs) it takes to open each note.
 export const LOVE_NOTES = [
-  { at: 1, text: '(Love note #1 goes here. Edit src/config.js)' },
-  { at: 4, text: '(Love note #2 goes here. Edit src/config.js)' },
-  { at: 8, text: '(Love note #3 goes here. Edit src/config.js)' },
-  { at: 14, text: '(Love note #4 goes here. Edit src/config.js)' },
-  { at: 22, text: '(Love note #5 goes here. Edit src/config.js)' },
+  { at: 1, text: "Merry Christmas, Bug!" },
+  { at: 4, text: "It's the bug show, its the one and only one!" },
+  { at: 8, text: "To: Pee. From: Wee. XOXO" },
+  { at: 14, text: "Got anymore of them Schmibbs?" },
+  { at: 22, text: "I think about you every day :)" },
 ];
 
 export const LOOKS = {
